@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`mcp-cp list` shows an instinct below its `min_confidence` as dormant**, which is how the matcher has always treated it.
 - **Auto-corrections in the `azure`, `applescript` and `task-management` contexts are guidance only** (`auto_convert: false`): several of them matched ordinary prose or replaced text with a remark. "Please review the storage account" came back as "rg-Please-review-the rg-staccount". The rules stay in the context for the model to read. The two `branch_name_*` rules of the `git` context are gone for the same reason: they hyphenated every pair of words in a commit message. The branch format is still described under `branch_naming`.
 
+### Security
+- **Dependencies with known vulnerabilities updated**: `npm audit --omit=dev` went from 13 findings to none. The MCP SDK is at 1.32.3, `yaml` at 2.9.1 and `zod` at 4.6.7. The zod 4 change is internal; context and instinct files are validated as before.
+
 ### Fixed
 - **The Claude Code plugin did not start after installing it**: it launched `dist/server/index.js`, which is not in the repository, and had to be built by hand after every update. Claude Code installs the dependencies itself; a small launcher now compiles the server on the first start of each version.
 - **A plugin update lost the learned instincts**: the plugin kept its store in the plugin directory, which is a new one for every version. It uses the user-level store now. To bring over instincts from the old place, run `mcp-cp import <plugin directory>/instincts/learned.instincts.yaml`.
