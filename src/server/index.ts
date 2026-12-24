@@ -29,9 +29,7 @@ import {
   resolveInstinctsPath,
 } from '../config/paths.js';
 import { Engine } from '../engine/engine.js';
-import { InstinctLoader } from '../engine/instinct-loader.js';
 import { Registry } from '../cli/registry.js';
-import type { InstinctFile } from '../types/instinct.js';
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -205,7 +203,6 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
             description: 'Regex patterns that trigger this instinct',
           },
           confidence: { type: 'number', description: 'Initial confidence 0.0-1.0 (default 0.6)' },
-          filename: { type: 'string', description: 'Target YAML file (default "learned.instincts.yaml")' },
         },
         required: ['id', 'rule', 'domain', 'tags', 'trigger_patterns'],
       },
@@ -422,54 +419,18 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const tags = (args?.['tags'] as string[]) ?? [];
       const trigger_patterns = (args?.['trigger_patterns'] as string[]) ?? [];
       const confidence = Number(args?.['confidence'] ?? 0.6);
-      const filename = String(args?.['filename'] ?? 'learned.instincts.yaml');
 
       if (!id || !rule || !domain) {
         return { content: [{ type: 'text', text: 'Error: id, rule, and domain are required' }] };
       }
-
-      const loader = new InstinctLoader(INSTINCTS.path);
-      let instinctFile: InstinctFile;
       try {
-        // Creates an empty file only when there is none; an existing file that
-        // cannot be loaded throws rather than being silently replaced.
-        instinctFile = await loader.loadOrCreate(filename);
-      } catch (err) {
+        await registry.store({ id, rule, domain, tags, trigger_patterns, confidence });
         return {
-          content: [
-            {
-              type: 'text',
-              text: `Error: ${err instanceof Error ? err.message : String(err)}`,
-            },
-          ],
+          content: [{ type: 'text', text: JSON.stringify({ stored: id, file: CANONICAL_INSTINCTS_FILE, status: 'inactive — use approve_instinct to activate' }, null, 2) }],
         };
+      } catch (e) {
+        return { content: [{ type: 'text', text: `Error: ${e instanceof Error ? e.message : String(e)}` }] };
       }
-
-      if (instinctFile.instincts[id]) {
-        return { content: [{ type: 'text', text: `Error: instinct "${id}" already exists` }] };
-      }
-
-      const now = new Date().toISOString();
-      instinctFile.instincts[id] = {
-        id,
-        rule,
-        domain,
-        tags,
-        trigger_patterns,
-        confidence,
-        min_confidence: 0.5,
-        usage_count: 0,
-        approved_by: 'auto',
-        outcome_log: [],
-        active: false,
-        created_at: now,
-        updated_at: now,
-      };
-
-      await loader.save(filename, instinctFile);
-      return {
-        content: [{ type: 'text', text: JSON.stringify({ stored: id, file: filename, status: 'inactive — use approve_instinct to activate' }, null, 2) }],
-      };
     }
 
     case 'approve_instinct': {

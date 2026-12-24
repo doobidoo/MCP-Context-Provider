@@ -200,6 +200,33 @@ describe('Registry.importFrom', () => {
     await rm(emptyStore, { recursive: true, force: true });
   });
 
+  it.each([false, true])(
+    'refuses to import into a store it cannot load (dryRun: %s) and leaves the file as it is',
+    async (dryRun) => {
+      const target = join(storeDir, 'learned.instincts.yaml');
+      const broken = stringify({
+        ...store,
+        instincts: {
+          ...store.instincts,
+          'bad-entry': { ...instinct('bad-entry', 'One invalid entry fails the whole file on load'), confidence: 7 },
+        },
+      });
+      await writeFile(target, broken, 'utf-8');
+      const source = join(sourceDir, 'learned.instincts.yaml');
+      await writeFile(
+        source,
+        stringify({
+          version: '1.0',
+          instincts: { incoming: instinct('incoming', 'A valid rule that is waiting to be merged in') },
+        }),
+        'utf-8',
+      );
+
+      await expect(registry.importFrom(source, { dryRun })).rejects.toThrow(/could not be loaded/);
+      expect(await readFile(target, 'utf-8')).toBe(broken);
+    },
+  );
+
   it('reports a dry run without writing', async () => {
     const src = join(sourceDir, 'in.instincts.yaml');
     await writeFile(

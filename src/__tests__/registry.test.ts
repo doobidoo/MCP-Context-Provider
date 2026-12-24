@@ -108,6 +108,39 @@ describe('Registry', () => {
     });
   });
 
+  describe('store', () => {
+    const candidate = {
+      id: 'new-rule',
+      rule: 'Squash fixup commits before pushing a branch upstream',
+      domain: 'git',
+      tags: ['git'],
+      trigger_patterns: ['git push'],
+      confidence: 0.6,
+    };
+
+    it('adds an inactive, not yet approved instinct to the canonical file', async () => {
+      await registry.store(candidate);
+      const entry = await registry.find('new-rule');
+      expect(entry!.file).toBe('learned.instincts.yaml');
+      expect(entry!.instinct).toMatchObject({ ...candidate, active: false, approved_by: 'auto' });
+    });
+
+    it('refuses an id that already exists', async () => {
+      await expect(registry.store({ ...candidate, id: 'test-rule' })).rejects.toThrow(/already exists/);
+    });
+
+    it('keeps every instinct when several are stored at once', async () => {
+      const ids = Array.from({ length: 8 }, (_, i) => `parallel-${i}`);
+      // Two registries: the CLI and a server work on the same file.
+      const second = new Registry(tmpDir);
+      await Promise.all(
+        ids.map((id, i) => (i % 2 ? registry : second).store({ ...candidate, id })),
+      );
+      const stored = (await registry.listAll()).entries.map((e) => e.instinct.id);
+      expect(stored).toEqual(expect.arrayContaining(['test-rule', 'docker-multi', ...ids]));
+    });
+  });
+
   describe('approve', () => {
     it('sets approved_by to human and activates', async () => {
       const inst = await registry.approve('test-rule');

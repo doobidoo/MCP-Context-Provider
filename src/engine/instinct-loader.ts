@@ -9,7 +9,8 @@
  * canonical form back to disk with a `.bak` copy of the original.
  */
 
-import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { open, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { parse, stringify } from 'yaml';
 import { InstinctFileSchema } from '../schema/instinct.schema.js';
 import type { Instinct, InstinctFile } from '../types/instinct.js';
@@ -38,6 +39,12 @@ export interface LoadResult {
 // ---------------------------------------------------------------------------
 // Loader
 // ---------------------------------------------------------------------------
+
+/** A lock older than this was left behind by a process that died. */
+const LOCK_STALE_MS = 10_000;
+/** Longer than LOCK_STALE_MS, so a dead lock is cleared before we give up. */
+const LOCK_TIMEOUT_MS = 15_000;
+const LOCK_RETRY_MS = 15;
 
 export class InstinctLoader {
   constructor(private readonly basePath: string) {}
@@ -72,14 +79,61 @@ export class InstinctLoader {
    * list of repair actions performed (empty array if nothing needed fixing).
    */
   async repair(filename: string): Promise<RepairAction[]> {
-    const { file, repairs } = await this.loadWithRepairs(filename);
-    if (repairs.length === 0) return [];
+    return this.withLock(filename, async () => {
+      const { file, repairs } = await this.loadWithRepairs(filename);
+      if (repairs.length === 0) return [];
 
-    const filepath = `${this.basePath}/${filename}`;
-    const raw = await readFile(filepath, 'utf-8');
-    await writeFile(`${filepath}.bak`, raw, 'utf-8');
-    await this.save(filename, file);
-    return repairs;
+      const filepath = `${this.basePath}/${filename}`;
+      const raw = await readFile(filepath, 'utf-8');
+      await writeFile(`${filepath}.bak`, raw, 'utf-8');
+      await this.save(filename, file);
+      return repairs;
+    });
+  }
+
+  /**
+   * Run a load-change-save cycle with nobody else in the middle of one.
+   *
+   * `save()` is atomic, the cycle around it is not: two writers that loaded
+   * the same version each save their own change, and the first one is gone.
+   * The lock is a file, so it covers parallel tool calls in one server as well
+   * as the CLI and other sessions' servers working on the same store. Not
+   * reentrant.
+   */
+  async withLock<T>(filename: string, work: () => Promise<T>): Promise<T> {
+    const lockPath = `${this.basePath}/${filename}.lock`;
+    const deadline = Date.now() + LOCK_TIMEOUT_MS;
+
+    for (;;) {
+      try {
+        await (await open(lockPath, 'wx')).close();
+        break;
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        // No store directory: nothing to protect, let `work` report it.
+        if (code === 'ENOENT') return work();
+        if (code !== 'EEXIST') throw err;
+      }
+
+      // ponytail: two waiters can both judge a dead lock stale and one may
+      // remove the other's fresh one. Needs a crash plus a dead heat; use a
+      // lock with an owner id if that ever shows up.
+      const age = await stat(lockPath).then((s) => Date.now() - s.mtimeMs, () => 0);
+      if (age > LOCK_STALE_MS) {
+        await unlink(lockPath).catch(() => undefined);
+        continue;
+      }
+      if (Date.now() > deadline) {
+        throw new Error(`Timed out waiting for ${lockPath}; remove it if no other process is using the store`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));
+    }
+
+    try {
+      return await work();
+    } finally {
+      await unlink(lockPath).catch(() => undefined);
+    }
   }
 
   /**
@@ -94,7 +148,7 @@ export class InstinctLoader {
     const validated = InstinctFileSchema.parse(file);
     const yamlStr = stringify(validated, { lineWidth: 100 });
 
-    const tmpPath = `${filepath}.tmp-${process.pid}-${Date.now()}`;
+    const tmpPath = `${filepath}.tmp-${randomUUID()}`;
     try {
       await writeFile(tmpPath, yamlStr, 'utf-8');
       await rename(tmpPath, filepath);
@@ -114,10 +168,12 @@ export class InstinctLoader {
    * wiped down to a single entry this way.
    */
   async append(filename: string, instinct: Instinct): Promise<InstinctFile> {
-    const file = await this.loadOrCreate(filename);
-    file.instincts[instinct.id] = instinct;
-    await this.save(filename, file);
-    return file;
+    return this.withLock(filename, async () => {
+      const file = await this.loadOrCreate(filename);
+      file.instincts[instinct.id] = instinct;
+      await this.save(filename, file);
+      return file;
+    });
   }
 
   /**

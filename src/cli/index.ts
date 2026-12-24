@@ -98,9 +98,9 @@ async function cmdList(
     console.error(warn(`${skipped.length} file(s) skipped due to parse/validation errors (details above).`));
     if (strict) {
       process.exitCode = 1;
-      return;
     }
-    console.error('');
+    // Not "no instincts found": they are there, the file just cannot be read.
+    return;
   }
 
   if (entries.length === 0) {

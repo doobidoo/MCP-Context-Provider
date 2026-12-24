@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **`filename` parameter of `store_instinct`**: the engine reads `learned.instincts.yaml` and nothing else, so any other name produced an instinct that was reported as stored and never loaded. It was also joined to the store path unchecked, so `../x.yaml` created a file outside the store.
+
+### Fixed
+- **`mcp-cp import` replaced a store it could not load**: the wipe fixed for `store_instinct` in beta.3 was still present here. One invalid entry makes the whole file fail validation, and the import then started from an empty store and saved that over the original, without a backup. It now refuses, with `--dry-run` as well, and leaves the file alone. `mcp-cp list` no longer answers "No instincts found, use import" right after saying that the file could not be read.
+- **Parallel writes to the store lost instincts**: every change is a load, an edit and a save. Two of them at once, such as several `store_instinct` calls in one turn or the CLI next to a running server, each saved their own version and dropped the other's. The cycle now runs under a lock file next to the store, which is taken over after 10 seconds if the process holding it died.
+
 ## [2.0.0-beta.4] - 2026-11-15
 
 ### Added

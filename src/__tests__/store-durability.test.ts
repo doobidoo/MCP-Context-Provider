@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtemp, mkdir, rm, stat, writeFile, readFile } from 'node:fs/promises';
+import { access, mkdtemp, mkdir, rm, stat, utimes, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stringify } from 'yaml';
@@ -88,6 +88,17 @@ describe('InstinctLoader.append — never destroys an existing store', () => {
 });
 
 describe('InstinctLoader.save — atomic', () => {
+  it('takes over a lock left behind by a dead process', async () => {
+    const lock = join(dir, 'learned.instincts.yaml.lock');
+    await writeFile(lock, '');
+    const longAgo = new Date(Date.now() - 60_000);
+    await utimes(lock, longAgo, longAgo);
+
+    const file = await loader.append('learned.instincts.yaml', instinct('after-crash'));
+    expect(Object.keys(file.instincts)).toContain('after-crash');
+    await expect(access(lock)).rejects.toThrow();
+  });
+
   it('leaves no partial file behind when serialization fails', async () => {
     const path = join(dir, 'learned.instincts.yaml');
     const original = stringify({ version: '1.0', instincts: { keep: instinct('keep') } });
