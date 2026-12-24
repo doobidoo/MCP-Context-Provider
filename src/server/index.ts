@@ -7,12 +7,10 @@
  *
  * Usage:
  *   node dist/server/index.js          # stdio transport
- *   node dist/server/index.js --http   # HTTP on MCP_SERVER_PORT (default 3100)
+ *   node dist/server/index.js --http   # HTTP on 127.0.0.1:MCP_SERVER_PORT (default 3100)
  */
 
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -25,6 +23,7 @@ import {
 } from '../config/paths.js';
 import { Engine } from '../engine/engine.js';
 import { Registry } from '../cli/registry.js';
+import { assertSafeBinding, createHttpServer } from './http.js';
 import { createMcpServer } from './mcp-server.js';
 
 // ---------------------------------------------------------------------------
@@ -36,6 +35,8 @@ const INSTINCTS = resolveInstinctsPath();
 const MEMORY_BRIDGE_URL = process.env['MEMORY_BRIDGE_URL'];
 const MEMORY_BRIDGE_API_KEY = process.env['MEMORY_BRIDGE_API_KEY'];
 const SERVER_PORT = parseInt(process.env['MCP_SERVER_PORT'] ?? '3100', 10);
+const SERVER_HOST = process.env['MCP_SERVER_HOST'] || '127.0.0.1';
+const SERVER_API_KEY = process.env['MCP_SERVER_API_KEY'] || undefined;
 const USE_HTTP = process.argv.includes('--http');
 // Default: auto-repair is ON. Set MCP_CP_AUTO_REPAIR=0 to keep loader
 // side-effect free (in-memory corrections only, no disk writes).
@@ -80,6 +81,8 @@ const createServerInstance = () =>
 // ---------------------------------------------------------------------------
 
 async function main() {
+  if (USE_HTTP) assertSafeBinding(SERVER_HOST, SERVER_API_KEY);
+
   // Make the resolved store visible before anything else: a store nobody can
   // locate is a store nobody can trust (Codeberg issue #1).
   console.error(`[mcp-cp] v${SERVER_VERSION}`);
@@ -148,54 +151,39 @@ async function main() {
     console.error(`Memory bridge: ${connected ? 'connected' : 'not available'}`);
   }
 
-  const server = createServerInstance();
   if (USE_HTTP) {
-    // HTTP transport (Streamable HTTP)
-    const httpServer = createServer(async (req, res) => {
-      // Health check
-      if (req.method === 'GET' && req.url === '/health') {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(
-          JSON.stringify({
-            status: 'ok',
-            version: SERVER_VERSION,
-            contexts_path: CONTEXTS.path,
-            instincts_path: INSTINCTS.path,
-            instincts_path_resolved_from: INSTINCTS.source,
-            ...result,
-          }),
-        );
-        return;
-      }
-
-      // MCP endpoint
-      if (req.url === '/mcp' || req.url === '/') {
-        const transport = new StreamableHTTPServerTransport({
-          sessionIdGenerator: undefined,
-        });
-        await server.connect(transport);
-        await transport.handleRequest(req, res);
-        return;
-      }
-
-      res.writeHead(404);
-      res.end('Not found');
+    const httpServer = createHttpServer({
+      createServer: createServerInstance,
+      version: SERVER_VERSION,
+      health: {
+        contexts_path: CONTEXTS.path,
+        instincts_path: INSTINCTS.path,
+        instincts_path_resolved_from: INSTINCTS.source,
+        ...result,
+      },
+      apiKey: SERVER_API_KEY,
     });
 
-    httpServer.listen(SERVER_PORT, () => {
-      console.error(`MCP Context Provider listening on http://localhost:${SERVER_PORT}`);
-      console.error(`  MCP endpoint: http://localhost:${SERVER_PORT}/mcp`);
-      console.error(`  Health check: http://localhost:${SERVER_PORT}/health`);
+    httpServer.on('error', (err) => {
+      console.error('Fatal:', err.message);
+      process.exit(1);
+    });
+    httpServer.listen(SERVER_PORT, SERVER_HOST, () => {
+      const host = SERVER_HOST.includes(':') ? `[${SERVER_HOST}]` : SERVER_HOST;
+      const base = `http://${host}:${SERVER_PORT}`;
+      console.error(`MCP Context Provider listening on ${base}${SERVER_API_KEY ? ' (API key required)' : ''}`);
+      console.error(`  MCP endpoint: ${base}/mcp`);
+      console.error(`  Health check: ${base}/health`);
     });
   } else {
     // stdio transport (default)
     const transport = new StdioServerTransport();
-    await server.connect(transport);
+    await createServerInstance().connect(transport);
     console.error('MCP Context Provider running on stdio');
   }
 }
 
 main().catch((err) => {
-  console.error('Fatal:', err);
+  console.error('Fatal:', err instanceof Error ? err.message : err);
   process.exit(1);
 });

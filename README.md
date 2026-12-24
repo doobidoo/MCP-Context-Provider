@@ -161,7 +161,27 @@ Register in `~/.claude/settings.json` under both `UserPromptSubmit` and `PostToo
 | `MEMORY_BRIDGE_URL` | — | Memory service base URL (enables bridge) |
 | `MEMORY_BRIDGE_API_KEY` | — | API key for memory service |
 | `MCP_SERVER_PORT` | `3100` | HTTP server port (only with `--http`) |
+| `MCP_SERVER_HOST` | `127.0.0.1` | Address the HTTP server binds to. Anything but loopback requires `MCP_SERVER_API_KEY` |
+| `MCP_SERVER_API_KEY` | — | HTTP clients must send it as `Authorization: Bearer <key>` |
 | `MCP_CP_AUTO_REPAIR` | `1` | Write a repaired instinct file back to disk (a `.bak` is kept). Set to `0` to repair in memory only |
+
+## HTTP Mode
+
+`node dist/server/index.js --http` serves MCP at `POST /mcp` and a status check
+at `GET /health`, for several clients at once.
+
+By default it is reachable from this machine only: it binds to `127.0.0.1` and
+turns away requests with a foreign `Host` header. The tools can change your
+instinct store, so the server does not start on any other address without a key:
+
+```bash
+MCP_SERVER_HOST=0.0.0.0 MCP_SERVER_API_KEY="$(openssl rand -hex 32)" \
+  node dist/server/index.js --http
+```
+
+Clients then send `Authorization: Bearer <key>`. The server speaks plain HTTP;
+across an untrusted network, put a TLS proxy in front of it. Without the key,
+`/health` answers with status and version only.
 
 ## Store Location
 
@@ -317,7 +337,7 @@ npm run dev       # Watch mode
 npm run lint      # Type-check only
 npm test          # Run tests (vitest)
 npm start         # stdio transport
-npm run start:http  # HTTP transport on port 3100
+npm run start:http  # HTTP transport on 127.0.0.1:3100
 ```
 
 ## FAQ

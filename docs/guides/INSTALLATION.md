@@ -207,6 +207,13 @@ The HTTP server exposes:
 - `POST /mcp` — MCP protocol endpoint (Streamable HTTP)
 - `GET /health` — Health check with engine status
 
+It binds to `127.0.0.1`. To reach it from another machine, set both
+`MCP_SERVER_HOST` (for example `0.0.0.0`) and `MCP_SERVER_API_KEY`; without a key
+the server refuses to start on any address but loopback. Clients send
+`Authorization: Bearer <key>`, and `/health` answers callers without the key with
+status and version only. The server speaks plain HTTP, so put a TLS proxy in
+front of it across an untrusted network.
+
 ## Optional: Memory Bridge
 
 Connect to [mcp-memory-service](https://github.com/doobidoo/mcp-memory-service) to keep instincts and contexts across machines:
@@ -244,6 +251,8 @@ If the service runs on HTTPS with a certificate from a private CA (mkcert, for e
 | `MEMORY_BRIDGE_URL` | (none) | Memory service base URL (enables bridge) |
 | `MEMORY_BRIDGE_API_KEY` | (none) | API key for memory service |
 | `MCP_SERVER_PORT` | `3100` | HTTP server port (only with `--http`) |
+| `MCP_SERVER_HOST` | `127.0.0.1` | Address the HTTP server binds to. Anything but loopback requires `MCP_SERVER_API_KEY` |
+| `MCP_SERVER_API_KEY` | (none) | HTTP clients must send it as `Authorization: Bearer <key>` |
 | `MCP_CP_AUTO_REPAIR` | `1` | Write a repaired instinct file back to disk (a `.bak` is kept). Set to `0` to repair in memory only |
 
 Both paths are optional overrides. Without `INSTINCTS_PATH` the store resolves to `./instincts` only inside an `mcp-context-provider` checkout, then `$XDG_DATA_HOME/mcp-context-provider/instincts`, then the default above. If you set them, use absolute paths.

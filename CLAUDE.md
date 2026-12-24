@@ -21,7 +21,9 @@ Four subsystems:
 ```
 src/
   server/             MCP Server (stdio + HTTP transport)
-    index.ts          Entry point, tool handlers, transport selection
+    index.ts          Entry point: configuration, startup log, transport selection
+    mcp-server.ts     createMcpServer(): tool list and tool handlers
+    http.ts           HTTP mode: one MCP server per request, Host check, API key
   types/              TypeScript type definitions
     instinct.ts       Instinct, OutcomeEntry, InstinctCandidate, InstinctQuery
     context.ts        Context, StoreTrigger, RetrieveTrigger, ContextMetadata
@@ -80,7 +82,7 @@ mcp-cp outcome <id> + "note"         # Record positive outcome
 
 ## MCP Server
 
-The server exposes these tools via MCP protocol (not exhaustive — see `src/server/index.ts` for the full list):
+The server exposes these tools via MCP protocol (not exhaustive — see `src/server/mcp-server.ts` for the full list):
 
 | Tool | Description |
 |------|-------------|
@@ -125,7 +127,8 @@ The server exposes these tools via MCP protocol (not exhaustive — see `src/ser
 }
 ```
 
-Endpoints: `POST /mcp` (MCP protocol), `GET /health` (status check)
+Endpoints: `POST /mcp` (MCP protocol), `GET /health` (status check). Binds to
+loopback; `MCP_SERVER_HOST` opens it up and then requires `MCP_SERVER_API_KEY`.
 
 ## Environment Variables
 
@@ -136,6 +139,8 @@ Endpoints: `POST /mcp` (MCP protocol), `GET /health` (status check)
 | `MEMORY_BRIDGE_URL` | (none) | Memory service base URL (enables bridge) |
 | `MEMORY_BRIDGE_API_KEY` | (none) | API key for memory service |
 | `MCP_SERVER_PORT` | `3100` | HTTP server port (only with `--http`) |
+| `MCP_SERVER_HOST` | `127.0.0.1` | Address the HTTP server binds to. Anything but loopback requires `MCP_SERVER_API_KEY` |
+| `MCP_SERVER_API_KEY` | (none) | HTTP clients must send it as `Authorization: Bearer <key>` |
 
 ## Store Resolution
 
