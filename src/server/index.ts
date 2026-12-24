@@ -335,16 +335,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           content: [{ type: 'text', text: 'Error: text and tool_name are required' }],
         };
       }
-      const corrections = engine.getAutoCorrections(toolName);
-      let result = text;
-      const applied: string[] = [];
-      for (const c of corrections) {
-        const re = new RegExp(c.pattern, 'gi');
-        if (re.test(result)) {
-          result = result.replace(re, c.replacement);
-          applied.push(c.name);
-        }
-      }
+      const { text: result, applied } = engine.applyAutoCorrections(toolName, text);
       return {
         content: [
           {

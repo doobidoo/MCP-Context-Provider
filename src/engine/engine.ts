@@ -302,6 +302,11 @@ export class Engine {
     return this.contextMatcher.getAutoCorrections(this.contexts, tool);
   }
 
+  /** Apply a tool's auto-corrections to a text. */
+  applyAutoCorrections(tool: string, text: string) {
+    return this.contextMatcher.applyAutoCorrections(this.contexts, tool, text);
+  }
+
   // -------------------------------------------------------------------------
   // Memory Bridge
   // -------------------------------------------------------------------------

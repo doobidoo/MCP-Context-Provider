@@ -153,13 +153,20 @@
     }
   },
   "auto_corrections": {
-    "headers": {
-      "pattern": "^(#{1,6})\\s*(.+)$",
-      "replacement": "====== $2 ======"
-    },
     "code_blocks": {
-      "pattern": "^```(\\w+)",
-      "replacement": "<code $1>"
+      "pattern": "^```(\\w+)[^\\n]*\\n([\\s\\S]*?)^```[ \\t]*$",
+      "replacement": "<code $1>\n$2</code>",
+      "multiline": true
+    },
+    "code_blocks_plain": {
+      "pattern": "^```[ \\t]*\\n([\\s\\S]*?)^```[ \\t]*$",
+      "replacement": "<code>\n$1</code>",
+      "multiline": true
+    },
+    "headers": {
+      "pattern": "^#{1,6}[ \\t]+(.+)$(?!(?:(?!<code)[\\s\\S])*</code>)",
+      "replacement": "====== $1 ======",
+      "multiline": true
     },
     "links": {
       "pattern": "\\[([^\\]]+)\\]\\(([^)]+)\\)",
@@ -190,13 +197,14 @@
       "replacement": "{{CURRENT_DATE}}"
     },
     "tags_markdown": {
-      "pattern": "(?:^|\\n)(?:\\*\\*)?[Tt]ags?:?(?:\\*\\*)?\\s*(.+)$",
-      "replacement": "{{tag>$1}}"
+      "pattern": "^(?:\\*\\*)?tags?(?:\\*\\*)?:(?:\\*\\*)?[ \\t]*(.+)$",
+      "replacement": "{{tag>$1}}",
+      "multiline": true
     }
   },
   "metadata": {
-    "version": "1.0.0",
-    "last_updated": "2026-01-29T12:00:00.000000",
+    "version": "1.1.0",
+    "last_updated": "2026-12-24T12:00:00.000000",
     "applies_to_tools": [
       "dokuwiki:core_savePage",
       "dokuwiki:core_appendPage",

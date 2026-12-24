@@ -1,7 +1,7 @@
 {
   "tool_category": "azure",
   "description": "Azure-specific context rules and naming conventions",
-  "auto_convert": true,
+  "auto_convert": false,
   "syntax_rules": {
     "cli_usage": {
       "command_format": "az [service] [subcommand] [options]",

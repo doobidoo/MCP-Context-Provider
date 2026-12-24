@@ -38,6 +38,7 @@ export const RetrieveTriggerSchema = z.object({
 export const AutoCorrectionSchema = z.object({
   pattern: z.string().min(1),
   replacement: z.string(),
+  multiline: z.boolean().optional(),
 });
 
 // ---------------------------------------------------------------------------

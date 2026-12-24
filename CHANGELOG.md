@@ -10,7 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - **`filename` parameter of `store_instinct`**: the engine reads `learned.instincts.yaml` and nothing else, so any other name produced an instinct that was reported as stored and never loaded. It was also joined to the store path unchecked, so `../x.yaml` created a file outside the store.
 
+### Added
+- **`multiline` on an auto-correction**: optional, lets `^` and `$` match at every line. Without it a rule still sees the text as a whole, so a rule for a commit subject does not touch the body.
+
+### Changed
+- **Auto-corrections in the `azure`, `applescript` and `task-management` contexts are guidance only** (`auto_convert: false`): several of them matched ordinary prose or replaced text with a remark. "Please review the storage account" came back as "rg-Please-review-the rg-staccount". The rules stay in the context for the model to read. The two `branch_name_*` rules of the `git` context are gone for the same reason: they hyphenated every pair of words in a commit message. The branch format is still described under `branch_naming`.
+
 ### Fixed
+- **A context could not be looked up by its own name**: `get_tool_context` with `git`, `dokuwiki` or `terraform`, the examples in its own description, returned the general contexts and not the one asked for. Matching only knew `applies_to_tools`, which in 10 of the 16 loaded contexts holds nothing but tool ids such as `git:*`. The `tool_category` that `list_available_contexts` reports now matches as well, in every tool that takes a tool name.
+- **DokuWiki corrections worked on one-line texts only**: headings and code blocks were anchored to the start of the whole text. A page is now converted throughout, code blocks get their closing tag, `#` comments inside them are left alone, and a line counts as tags only with a colon.
 - **`mcp-cp import` replaced a store it could not load**: the wipe fixed for `store_instinct` in beta.3 was still present here. One invalid entry makes the whole file fail validation, and the import then started from an empty store and saved that over the original, without a backup. It now refuses, with `--dry-run` as well, and leaves the file alone. `mcp-cp list` no longer answers "No instincts found, use import" right after saying that the file could not be read.
 - **Parallel writes to the store lost instincts**: every change is a load, an edit and a save. Two of them at once, such as several `store_instinct` calls in one turn or the CLI next to a running server, each saved their own version and dropped the other's. The cycle now runs under a lock file next to the store, which is taken over after 10 seconds if the process holding it died.
 

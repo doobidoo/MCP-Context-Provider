@@ -87,6 +87,13 @@ describe('ContextMatcher', () => {
     expect(matches.some((m) => m.context.tool_category === 'memory')).toBe(true);
   });
 
+  it('finds a context by its own category when no tool pattern names it', () => {
+    const contexts = makeContexts();
+    const matches = matcher.match(contexts, { tool: 'docker' });
+    expect(matches.map((m) => m.context.tool_category)).toEqual(['docker', 'general']);
+    expect(matches[0]!.matched_pattern).toBe('docker');
+  });
+
   it('sorts by priority (high before low)', () => {
     const contexts = makeContexts();
     const matches = matcher.match(contexts, { tool: 'git:commit' });
