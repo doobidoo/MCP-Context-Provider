@@ -300,11 +300,20 @@ export function createMcpServer({ engine, registry, store, version }: McpServerD
       case 'build_injection': {
         const tool = String(args?.['tool'] ?? '*');
         const input = String(args?.['input'] ?? '');
+        const loadError = await engine.refreshInstincts();
+        if (loadError) console.error(`[mcp-cp] instinct store not reloaded: ${loadError}`);
         const payload = engine.buildInjection(tool, input);
+        if (payload.instinct_rules.length > 0) {
+          // A counter is not worth failing an injection for.
+          await registry
+            .recordUsage(payload.instinct_rules.map((r) => r.id))
+            .catch((e) => console.error(`[mcp-cp] usage not recorded: ${e instanceof Error ? e.message : String(e)}`));
+        }
         return { content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }] };
       }
 
       case 'list_instincts': {
+        const loadError = await engine.refreshInstincts();
         const all = engine.getAllInstincts();
         const total = all.length;
 
@@ -345,6 +354,7 @@ export function createMcpServer({ engine, registry, store, version }: McpServerD
           returned: items.length,
           offset,
           store: { path: store.path, resolved_from: store.source },
+          ...(loadError && { load_error: loadError }),
           items,
         };
         return { content: [{ type: 'text', text: JSON.stringify(response) }] };
@@ -376,7 +386,13 @@ export function createMcpServer({ engine, registry, store, version }: McpServerD
         if (!id) return { content: [{ type: 'text', text: 'Error: id is required' }] };
         try {
           const instinct = await registry.approve(id);
-          return { content: [{ type: 'text', text: JSON.stringify({ approved: id, confidence: instinct.confidence, active: instinct.active }, null, 2) }] };
+          const dormant = instinct.confidence < instinct.min_confidence;
+          return { content: [{ type: 'text', text: JSON.stringify({
+            approved: id,
+            confidence: instinct.confidence,
+            active: instinct.active,
+            ...(dormant && { warning: `not injected: confidence is below min_confidence ${instinct.min_confidence}. Raise it with a positive outcome or mcp-cp tune.` }),
+          }, null, 2) }] };
         } catch (e) {
           return { content: [{ type: 'text', text: `Error: ${e instanceof Error ? e.message : String(e)}` }] };
         }
@@ -415,7 +431,12 @@ export function createMcpServer({ engine, registry, store, version }: McpServerD
         if (!connected) {
           return { content: [{ type: 'text', text: 'Error: memory bridge not reachable' }] };
         }
-        const result = await engine.syncToMemory();
+        let result;
+        try {
+          result = await engine.syncToMemory();
+        } catch (e) {
+          return { content: [{ type: 'text', text: `Error: ${e instanceof Error ? e.message : String(e)}` }] };
+        }
         if (!result) {
           return { content: [{ type: 'text', text: 'Error: sync failed (bridge not initialized)' }] };
         }

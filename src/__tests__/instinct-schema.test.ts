@@ -77,10 +77,10 @@ describe('InstinctSchema', () => {
     expect(InstinctSchema.safeParse(bad).success).toBe(false);
   });
 
-  it('rejects min_confidence exceeding confidence', () => {
-    const bad = { ...validInstinct, confidence: 0.3, min_confidence: 0.8 };
-    const result = InstinctSchema.safeParse(bad);
-    expect(result.success).toBe(false);
+  it('accepts confidence below min_confidence: that is a dormant instinct', () => {
+    const dormant = { ...validInstinct, confidence: 0.3, min_confidence: 0.8 };
+    const result = InstinctSchema.safeParse(dormant);
+    expect(result.success).toBe(true);
   });
 
   it('accepts valid outcome_log entries', () => {

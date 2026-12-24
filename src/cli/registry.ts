@@ -140,6 +140,18 @@ export class Registry {
     });
   }
 
+  /** Count one injection for each of these instincts. */
+  async recordUsage(ids: string[]): Promise<void> {
+    await this.loader.withLock(CANONICAL_INSTINCTS_FILE, async () => {
+      const instinctFile = await this.loader.load(CANONICAL_INSTINCTS_FILE);
+      for (const id of ids) {
+        const instinct = instinctFile.instincts[id];
+        if (instinct) instinct.usage_count += 1;
+      }
+      await this.loader.save(CANONICAL_INSTINCTS_FILE, instinctFile);
+    });
+  }
+
   /** Approve an instinct: set approved_by to 'human', activate it. */
   async approve(id: string): Promise<Instinct> {
     return this.change(id, (instinct) => {
@@ -153,7 +165,8 @@ export class Registry {
     return this.change(id, (instinct) => {
       instinct.active = false;
       instinct.confidence = Math.max(0, instinct.confidence - 0.3);
-      // Ensure min_confidence doesn't exceed new confidence (Zod invariant)
+      // Lower the threshold along with it: approving a rejected instinct again
+      // means "use it", and it would stay dormant below its old threshold.
       instinct.min_confidence = Math.min(instinct.min_confidence, instinct.confidence);
       instinct.outcome_log.push({
         timestamp: new Date().toISOString(),
