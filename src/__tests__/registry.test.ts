@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtemp, rm, writeFile, mkdir } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stringify } from 'yaml';
@@ -138,6 +138,23 @@ describe('Registry', () => {
       );
       const stored = (await registry.listAll()).entries.map((e) => e.instinct.id);
       expect(stored).toEqual(expect.arrayContaining(['test-rule', 'docker-multi', ...ids]));
+    });
+  });
+
+  describe('recordUsage', () => {
+    it('counts without touching anything else', async () => {
+      await registry.recordUsage(['test-rule', 'unknown-id']);
+      const entries = (await registry.listAll()).entries.map((e) => e.instinct);
+      expect(entries.map((i) => i.usage_count)).toEqual([4, 1]);
+      expect(entries[0]!.updated_at).toBeUndefined();
+    });
+
+    it('does not rewrite a file that needs repair: that is the repair step, with its .bak', async () => {
+      const path = join(tmpDir, 'learned.instincts.yaml');
+      const legacy = stringify(Object.values(sampleFile.instincts));
+      await writeFile(path, legacy, 'utf-8');
+      await registry.recordUsage(['test-rule']);
+      expect(await readFile(path, 'utf-8')).toBe(legacy);
     });
   });
 

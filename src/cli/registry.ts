@@ -143,7 +143,11 @@ export class Registry {
   /** Count one injection for each of these instincts. */
   async recordUsage(ids: string[]): Promise<void> {
     await this.loader.withLock(CANONICAL_INSTINCTS_FILE, async () => {
-      const instinctFile = await this.loader.load(CANONICAL_INSTINCTS_FILE);
+      const { file: instinctFile, repairs } = await this.loader.loadWithRepairs(
+        CANONICAL_INSTINCTS_FILE,
+      );
+      // Saving would persist the repair, which has its own switch and backup.
+      if (repairs.length > 0) return;
       for (const id of ids) {
         const instinct = instinctFile.instincts[id];
         if (instinct) instinct.usage_count += 1;
