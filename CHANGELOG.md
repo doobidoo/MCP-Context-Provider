@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **`multiline` on an auto-correction**: optional, lets `^` and `$` match at every line. Without it a rule still sees the text as a whole, so a rule for a commit subject does not touch the body.
+- **`except` on an auto-correction**: optional, a regex for parts of the text the rule leaves alone. The DokuWiki rules use it for code blocks.
 
 ### Changed
 - **HTTP mode serves this machine only by default**: it used to listen on every network interface, without authentication, although its tools can change the instinct store. It binds to `127.0.0.1` now and rejects foreign `Host` headers. Set `MCP_SERVER_HOST` to open it up; that requires `MCP_SERVER_API_KEY`, which clients send as a bearer token. **A remote setup needs both variables after this update.** `/health` tells callers without the key only status and version, and `/mcp` answers `405` to anything but `POST`.

@@ -71,6 +71,12 @@ export interface AutoCorrection {
    * Off by default: a rule for a commit subject must not touch the body.
    */
   multiline?: boolean;
+
+  /**
+   * Regex for parts of the text the rule must not touch, such as code blocks.
+   * No capture groups: the text is split on it.
+   */
+  except?: string;
 }
 
 // ---------------------------------------------------------------------------

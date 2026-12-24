@@ -279,7 +279,8 @@ Contexts are JSON files in `contexts/*_context.json`. Each file matches one or m
 ```
 
 `^` and `$` in a correction match the ends of the whole text. Set
-`"multiline": true` on it to match at every line. Corrections run only when
+`"multiline": true` on it to match at every line, and `except` to a regex for the
+parts it must leave alone, such as code blocks. Corrections run only when
 `auto_convert` is `true`.
 
 Add a new context by dropping a `*_context.json` file in `contexts/` and restarting the server.

@@ -52,6 +52,20 @@ describe('dokuwiki corrections', () => {
     );
   });
 
+  it('leaves links and tag lines inside a code block alone', () => {
+    const page = '```md\n[a](http://b)\nTags: x\n```\n[a](http://b)\n';
+    expect(correct('dokuwiki', page)).toBe(
+      '<code md>\n[a](http://b)\nTags: x\n</code>\n[[http://b|a]]\n',
+    );
+  });
+
+  it('handles a very long page without slowing down quadratically', () => {
+    const page = '# Heading\n'.repeat(40_000);
+    const start = performance.now();
+    expect(correct('dokuwiki', page).startsWith('====== Heading ======\n')).toBe(true);
+    expect(performance.now() - start).toBeLessThan(1500); // took minutes with a lookahead per heading
+  }, 120_000);
+
   it.each([
     ['Text\n**Tags:** a b', 'Text\n{{tag>a b}}'],
     ['Text\nTags: a b', 'Text\n{{tag>a b}}'],

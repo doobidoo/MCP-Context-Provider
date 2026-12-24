@@ -90,10 +90,15 @@ export class ContextMatcher {
     const applied: string[] = [];
     let result = text;
     for (const c of this.getAutoCorrections(contexts, tool)) {
-      const corrected = result.replace(
-        new RegExp(c.pattern, c.multiline ? 'gim' : 'gi'),
-        c.replacement,
-      );
+      const flags = c.multiline ? 'gim' : 'gi';
+      const fix = (part: string): string => part.replace(new RegExp(c.pattern, flags), c.replacement);
+      // split() with one capture group returns the exempt parts at odd indices.
+      const corrected = c.except
+        ? result
+            .split(new RegExp(`(${c.except})`, flags))
+            .map((part, i) => (i % 2 ? part : fix(part)))
+            .join('')
+        : fix(result);
       if (corrected !== result) applied.push(c.name);
       result = corrected;
     }

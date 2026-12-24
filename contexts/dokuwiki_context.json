@@ -164,13 +164,15 @@
       "multiline": true
     },
     "headers": {
-      "pattern": "^#{1,6}[ \\t]+(.+)$(?!(?:(?!<code)[\\s\\S])*</code>)",
+      "pattern": "^#{1,6}[ \\t]+(\\S.*)$",
       "replacement": "====== $1 ======",
-      "multiline": true
+      "multiline": true,
+      "except": "<code[\\s\\S]*?</code>"
     },
     "links": {
       "pattern": "\\[([^\\]]+)\\]\\(([^)]+)\\)",
-      "replacement": "[[$2|$1]]"
+      "replacement": "[[$2|$1]]",
+      "except": "<code[\\s\\S]*?</code>"
     },
     "note_to_wrap_warning": {
       "pattern": "<note\\s*warning>",
@@ -197,9 +199,10 @@
       "replacement": "{{CURRENT_DATE}}"
     },
     "tags_markdown": {
-      "pattern": "^(?:\\*\\*)?tags?(?:\\*\\*)?:(?:\\*\\*)?[ \\t]*(.+)$",
+      "pattern": "^(?:\\*\\*)?tags?(?:\\*\\*)?:(?:\\*\\*)?[ \\t]*(\\S.*)$",
       "replacement": "{{tag>$1}}",
-      "multiline": true
+      "multiline": true,
+      "except": "<code[\\s\\S]*?</code>"
     }
   },
   "metadata": {
