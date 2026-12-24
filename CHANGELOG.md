@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **`filename` parameter of `store_instinct`**: the engine reads `learned.instincts.yaml` and nothing else, so any other name produced an instinct that was reported as stored and never loaded. It was also joined to the store path unchecked, so `../x.yaml` created a file outside the store.
+
+### Added
+- **`multiline` on an auto-correction**: optional, lets `^` and `$` match at every line. Without it a rule still sees the text as a whole, so a rule for a commit subject does not touch the body.
+- **`except` on an auto-correction**: optional, a regex for parts of the text the rule leaves alone. The DokuWiki rules use it for code blocks.
+
+### Changed
+- **HTTP mode serves this machine only by default**: it used to listen on every network interface, without authentication, although its tools can change the instinct store. It binds to `127.0.0.1` now and rejects foreign `Host` headers. Set `MCP_SERVER_HOST` to open it up; that requires `MCP_SERVER_API_KEY`, which clients send as a bearer token. **A remote setup needs both variables after this update.** `/health` tells callers without the key only status and version, and `/mcp` answers `405` to anything but `POST`.
+- **`usage_count` is counted**: every `build_injection` that returns an instinct adds one to it. The field existed and was displayed, but nothing ever changed it.
+- **`mcp-cp list` shows an instinct below its `min_confidence` as dormant**, which is how the matcher has always treated it.
+- **Auto-corrections in the `azure`, `applescript` and `task-management` contexts are guidance only** (`auto_convert: false`): several of them matched ordinary prose or replaced text with a remark. "Please review the storage account" came back as "rg-Please-review-the rg-staccount". The rules stay in the context for the model to read. The two `branch_name_*` rules of the `git` context are gone for the same reason: they hyphenated every pair of words in a commit message. The branch format is still described under `branch_naming`.
+
+### Security
+- **Dependencies with known vulnerabilities updated**: `npm audit --omit=dev` went from 13 findings to none. The MCP SDK is at 1.32.3, `yaml` at 2.9.1 and `zod` at 4.6.7. The zod 4 change is internal; context and instinct files are validated as before.
+
+### Fixed
+- **The Claude Code plugin did not start after installing it**: it launched `dist/server/index.js`, which is not in the repository, and had to be built by hand after every update. Claude Code installs the dependencies itself; a small launcher now compiles the server on the first start of each version.
+- **A plugin update lost the learned instincts**: the plugin kept its store in the plugin directory, which is a new one for every version. It uses the user-level store now. The README describes how to bring over instincts from the old place.
+- **The documented command for the instill hook failed**: `~` is not expanded inside quotes, so node looked for a directory of that name. The command uses `$HOME` now.
+- **HTTP mode crashed on the second request**: one MCP server instance was connected to a new transport per request, which the SDK refuses while the first is open, and the error was not caught. Each request gets its own server now, and a failing one is answered with `500` instead of ending the process.
+- **A context could not be looked up by its own name**: `get_tool_context` with `git`, `dokuwiki` or `terraform`, the examples in its own description, returned the general contexts and not the one asked for. Matching only knew `applies_to_tools`, which in 10 of the 16 loaded contexts holds nothing but tool ids such as `git:*`. The `tool_category` that `list_available_contexts` reports now matches as well, in every tool that takes a tool name.
+- **DokuWiki corrections worked on one-line texts only**: headings and code blocks were anchored to the start of the whole text. A page is now converted throughout, code blocks get their closing tag, `#` comments inside them are left alone, and a line counts as tags only with a colon.
+- **An approved instinct was not used until the server restarted**: the engine read the store once at startup, so `store_instinct`, `approve_instinct` and `mcp-cp` changed the file while the running server went on with the old set. `build_injection`, `list_instincts` and `sync_instincts` read the store first now. If the file cannot be loaded, the last good set stays in use and `list_instincts` returns the reason as `load_error`; `sync_instincts` refuses.
+- **Negative outcomes could not make an instinct dormant**: the schema demanded `min_confidence <= confidence`, so the outcome that would have crossed the threshold failed to save. Confidence below the threshold is valid now and means what the documentation says: the instinct stays in the store and is not injected. `approve_instinct` warns when that is the case.
+- **`mcp-cp import` replaced a store it could not load**: the wipe fixed for `store_instinct` in beta.3 was still present here. One invalid entry makes the whole file fail validation, and the import then started from an empty store and saved that over the original, without a backup. It now refuses, with `--dry-run` as well, and leaves the file alone. `mcp-cp list` no longer answers "No instincts found, use import" right after saying that the file could not be read.
+- **Parallel writes to the store lost instincts**: every change is a load, an edit and a save. Two of them at once, such as several `store_instinct` calls in one turn or the CLI next to a running server, each saved their own version and dropped the other's. The cycle now runs under a lock file next to the store, which is taken over after 10 seconds if the process holding it died.
+
 ## [2.0.0-beta.4] - 2026-11-15
 
 ### Added

@@ -206,6 +206,30 @@ export class Engine {
     };
   }
 
+  /**
+   * Re-read the instinct store.
+   *
+   * The store changes while the server runs: through its own tools, and
+   * through `mcp-cp` or another session's server, which it cannot see. So
+   * callers re-read before answering from it rather than after writing.
+   *
+   * Returns the reason when the file exists but cannot be loaded. The last
+   * good set stays in place then; one bad edit must not switch off every rule.
+   */
+  async refreshInstincts(): Promise<string | null> {
+    try {
+      const file = await this.instinctLoader.load(CANONICAL_INSTINCTS_FILE);
+      this.instinctFiles.set(CANONICAL_INSTINCTS_FILE, file);
+      return null;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') {
+        this.instinctFiles.clear();
+        return null;
+      }
+      return e instanceof Error ? e.message : String(e);
+    }
+  }
+
   // -------------------------------------------------------------------------
   // Query
   // -------------------------------------------------------------------------
@@ -302,6 +326,11 @@ export class Engine {
     return this.contextMatcher.getAutoCorrections(this.contexts, tool);
   }
 
+  /** Apply a tool's auto-corrections to a text. */
+  applyAutoCorrections(tool: string, text: string) {
+    return this.contextMatcher.applyAutoCorrections(this.contexts, tool, text);
+  }
+
   // -------------------------------------------------------------------------
   // Memory Bridge
   // -------------------------------------------------------------------------
@@ -322,6 +351,8 @@ export class Engine {
   /** Sync all local instincts to memory service. */
   async syncToMemory(): Promise<SyncResult | null> {
     if (!this.instinctSync || !this.memoryConnected) return null;
+    const loadError = await this.refreshInstincts();
+    if (loadError) throw new Error(`instinct store could not be loaded: ${loadError}`);
     return this.instinctSync.pushToMemory(this.getAllInstincts());
   }
 

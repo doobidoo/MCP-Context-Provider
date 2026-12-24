@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtemp, rm, writeFile, mkdir } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stringify } from 'yaml';
@@ -105,6 +105,56 @@ describe('Registry', () => {
     it('returns null for non-existent id', async () => {
       const result = await registry.find('nonexistent');
       expect(result).toBeNull();
+    });
+  });
+
+  describe('store', () => {
+    const candidate = {
+      id: 'new-rule',
+      rule: 'Squash fixup commits before pushing a branch upstream',
+      domain: 'git',
+      tags: ['git'],
+      trigger_patterns: ['git push'],
+      confidence: 0.6,
+    };
+
+    it('adds an inactive, not yet approved instinct to the canonical file', async () => {
+      await registry.store(candidate);
+      const entry = await registry.find('new-rule');
+      expect(entry!.file).toBe('learned.instincts.yaml');
+      expect(entry!.instinct).toMatchObject({ ...candidate, active: false, approved_by: 'auto' });
+    });
+
+    it('refuses an id that already exists', async () => {
+      await expect(registry.store({ ...candidate, id: 'test-rule' })).rejects.toThrow(/already exists/);
+    });
+
+    it('keeps every instinct when several are stored at once', async () => {
+      const ids = Array.from({ length: 8 }, (_, i) => `parallel-${i}`);
+      // Two registries: the CLI and a server work on the same file.
+      const second = new Registry(tmpDir);
+      await Promise.all(
+        ids.map((id, i) => (i % 2 ? registry : second).store({ ...candidate, id })),
+      );
+      const stored = (await registry.listAll()).entries.map((e) => e.instinct.id);
+      expect(stored).toEqual(expect.arrayContaining(['test-rule', 'docker-multi', ...ids]));
+    });
+  });
+
+  describe('recordUsage', () => {
+    it('counts without touching anything else', async () => {
+      await registry.recordUsage(['test-rule', 'unknown-id']);
+      const entries = (await registry.listAll()).entries.map((e) => e.instinct);
+      expect(entries.map((i) => i.usage_count)).toEqual([4, 1]);
+      expect(entries[0]!.updated_at).toBeUndefined();
+    });
+
+    it('does not rewrite a file that needs repair: that is the repair step, with its .bak', async () => {
+      const path = join(tmpDir, 'learned.instincts.yaml');
+      const legacy = stringify(Object.values(sampleFile.instincts));
+      await writeFile(path, legacy, 'utf-8');
+      await registry.recordUsage(['test-rule']);
+      expect(await readFile(path, 'utf-8')).toBe(legacy);
     });
   });
 

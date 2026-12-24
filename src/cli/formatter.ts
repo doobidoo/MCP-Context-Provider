@@ -31,6 +31,11 @@ function confidenceBar(value: number, width = 20): string {
   return `${color}${'█'.repeat(filled)}${c.gray}${'░'.repeat(empty)}${c.reset} ${(value * 100).toFixed(0)}%`;
 }
 
+/** Active and at or above its threshold: the condition InstinctMatcher uses. */
+function isInjected(inst: Instinct): boolean {
+  return inst.active !== false && inst.confidence >= inst.min_confidence;
+}
+
 function badge(text: string, color: string): string {
   return `${color}[${text}]${c.reset}`;
 }
@@ -40,7 +45,7 @@ function badge(text: string, color: string): string {
 // ---------------------------------------------------------------------------
 
 export function formatInstinctRow(inst: Instinct): string {
-  const status = inst.active !== false ? badge('active', c.green) : badge('dormant', c.gray);
+  const status = isInjected(inst) ? badge('active', c.green) : badge('dormant', c.gray);
   const approval = inst.approved_by === 'human' ? badge('human', c.cyan) : badge('auto', c.yellow);
   const conf = confidenceBar(inst.confidence);
 
@@ -68,7 +73,7 @@ export function formatInstinctDetail(inst: Instinct): string {
     `${c.bold}Min:${c.reset}         ${inst.min_confidence}`,
     `${c.bold}Uses:${c.reset}        ${inst.usage_count}`,
     `${c.bold}Approved:${c.reset}    ${inst.approved_by}`,
-    `${c.bold}Active:${c.reset}      ${inst.active !== false ? 'yes' : 'no'}`,
+    `${c.bold}Active:${c.reset}      ${inst.active === false ? 'no' : isInjected(inst) ? 'yes' : 'yes, but dormant: confidence below min'}`,
   ];
 
   if (inst.created_at) {
@@ -89,7 +94,7 @@ export function formatInstinctDetail(inst: Instinct): string {
 }
 
 export function formatSummary(instincts: Instinct[], skippedFiles = 0): string {
-  const active = instincts.filter((i) => i.active !== false).length;
+  const active = instincts.filter(isInjected).length;
   const humanApproved = instincts.filter((i) => i.approved_by === 'human').length;
   const avgConf = instincts.length > 0
     ? instincts.reduce((s, i) => s + i.confidence, 0) / instincts.length

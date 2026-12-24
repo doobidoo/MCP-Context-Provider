@@ -86,11 +86,10 @@ export const InstinctSchema = z
       message: 'rule should be 5–120 tokens (target: 20–80)',
       path: ['rule'],
     },
-  )
-  .refine((inst) => inst.min_confidence <= inst.confidence, {
-    message: 'min_confidence should not exceed current confidence',
-    path: ['min_confidence'],
-  });
+  );
+// confidence below min_confidence is valid: that is how an instinct goes
+// dormant. Rejecting it here made the outcome that crosses the threshold
+// impossible to record.
 
 // ---------------------------------------------------------------------------
 // Instinct File (top-level YAML)

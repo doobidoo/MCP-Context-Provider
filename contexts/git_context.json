@@ -75,14 +75,6 @@
     "commit_type_update": {
       "pattern": "^(Update|UPDATE|updated)\\s*:?\\s*(.+)",
       "replacement": "chore: $2"
-    },
-    "branch_name_spaces": {
-      "pattern": "([a-z]+)\\s+([a-z]+)",
-      "replacement": "$1-$2"
-    },
-    "branch_name_underscores": {
-      "pattern": "([a-z]+)_([a-z]+)",
-      "replacement": "$1-$2"
     }
   },
   "workflow_patterns": {

@@ -86,17 +86,21 @@ Install directly from the marketplace:
 /plugin install context-provider@mcp-context-provider
 ```
 
-The plugin registers the MCP server with paths inside the plugin directory, so
-there is no config file to edit. Two things to know:
+There is no config file to edit and nothing to build. Claude Code installs the
+dependencies, and the first start of each version compiles the server, which
+takes a few seconds. If npm was not available during the install, the server log
+names the command to run. A marketplace added from a local checkout is the
+exception: the plugin runs in place there, so run `npm ci` in the checkout first.
 
-- **Build it once.** The repository does not ship the compiled server
-  (`dist/` is not checked in), and the plugin starts
-  `dist/server/index.js`. Run `npm install && npm run build` in the installed
-  plugin directory, below `~/.claude/plugins/`, then restart Claude Code.
-  Repeat after a plugin update.
-- **The store is in the plugin directory.** The plugin sets `INSTINCTS_PATH` to
-  its own `instincts/` folder instead of the user-level default described under
-  [Store Location](#store-location). `list_instincts` reports the path in use.
+Instincts are kept in the user-level store described under
+[Store Location](#store-location), so they survive plugin updates. Up to beta.4
+the plugin kept them in its own directory. If you used it then, start the new
+version once and merge the old file, with both directories below
+`~/.claude/plugins/cache/mcp-context-provider/context-provider/`:
+
+```bash
+node <new version>/dist/cli/index.js import <old version>/instincts/learned.instincts.yaml
+```
 
 ### `/instill` Skill (Claude Code)
 
@@ -119,6 +123,7 @@ The instill-trigger hook automatically detects mistakes during a session and nud
 Install the hook:
 
 ```bash
+mkdir -p ~/.claude/hooks/core
 cp hooks/instill-trigger.js ~/.claude/hooks/core/instill-trigger.js
 ```
 
@@ -127,7 +132,7 @@ Register in `~/.claude/settings.json` under both `UserPromptSubmit` and `PostToo
 ```json
 {
   "type": "command",
-  "command": "node --no-warnings \"~/.claude/hooks/core/instill-trigger.js\"",
+  "command": "node --no-warnings \"$HOME/.claude/hooks/core/instill-trigger.js\"",
   "timeout": 3
 }
 ```
@@ -161,7 +166,27 @@ Register in `~/.claude/settings.json` under both `UserPromptSubmit` and `PostToo
 | `MEMORY_BRIDGE_URL` | — | Memory service base URL (enables bridge) |
 | `MEMORY_BRIDGE_API_KEY` | — | API key for memory service |
 | `MCP_SERVER_PORT` | `3100` | HTTP server port (only with `--http`) |
+| `MCP_SERVER_HOST` | `127.0.0.1` | Address the HTTP server binds to. Anything but loopback requires `MCP_SERVER_API_KEY` |
+| `MCP_SERVER_API_KEY` | — | HTTP clients must send it as `Authorization: Bearer <key>` |
 | `MCP_CP_AUTO_REPAIR` | `1` | Write a repaired instinct file back to disk (a `.bak` is kept). Set to `0` to repair in memory only |
+
+## HTTP Mode
+
+`node dist/server/index.js --http` serves MCP at `POST /mcp` and a status check
+at `GET /health`, for several clients at once.
+
+By default it is reachable from this machine only: it binds to `127.0.0.1` and
+turns away requests with a foreign `Host` header. The tools can change your
+instinct store, so the server does not start on any other address without a key:
+
+```bash
+MCP_SERVER_HOST=0.0.0.0 MCP_SERVER_API_KEY="$(openssl rand -hex 32)" \
+  node dist/server/index.js --http
+```
+
+Clients then send `Authorization: Bearer <key>`. The server speaks plain HTTP;
+across an untrusted network, put a TLS proxy in front of it. Without the key,
+`/health` answers with status and version only.
 
 ## Store Location
 
@@ -258,6 +283,11 @@ Contexts are JSON files in `contexts/*_context.json`. Each file matches one or m
 }
 ```
 
+`^` and `$` in a correction match the ends of the whole text. Set
+`"multiline": true` on it to match at every line, and `except` to a regex for the
+parts it must leave alone, such as code blocks. Corrections run only when
+`auto_convert` is `true`.
+
 Add a new context by dropping a `*_context.json` file in `contexts/` and restarting the server.
 
 ## Instincts
@@ -313,7 +343,7 @@ npm run dev       # Watch mode
 npm run lint      # Type-check only
 npm test          # Run tests (vitest)
 npm start         # stdio transport
-npm run start:http  # HTTP transport on port 3100
+npm run start:http  # HTTP transport on 127.0.0.1:3100
 ```
 
 ## FAQ

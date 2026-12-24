@@ -1,6 +1,6 @@
 {
   "tool_category": "task-management",
-  "auto_convert": true,
+  "auto_convert": false,
   "metadata": {
     "version": "1.0.0",
     "last_updated": "2026-02-19T09:25:17.407453",

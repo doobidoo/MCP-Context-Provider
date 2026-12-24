@@ -6,7 +6,7 @@
  * patterns match.
  */
 
-import type { Context, ContextMatch, ContextQuery, StoreTrigger } from '../types/context.js';
+import type { AutoCorrection, Context, ContextMatch, ContextQuery, StoreTrigger } from '../types/context.js';
 
 const PRIORITY_ORDER: Record<string, number> = {
   high: 3,
@@ -40,10 +40,12 @@ export class ContextMatcher {
       if ((PRIORITY_ORDER[priority] ?? 2) < minPriority) continue;
 
       // Tool pattern matching
-      const matchedPattern = this.findMatchingTool(
-        context.metadata.applies_to_tools,
-        query.tool,
-      );
+      // A context is also found by its own category: that is the name
+      // list_available_contexts reports, and applies_to_tools often holds
+      // only tool ids such as "git:*".
+      const matchedPattern =
+        this.findMatchingTool(context.metadata.applies_to_tools, query.tool) ??
+        (query.tool === context.tool_category ? context.tool_category : undefined);
       if (!matchedPattern) continue;
 
       matches.push({ context, matched_pattern: matchedPattern, priority });
@@ -62,13 +64,9 @@ export class ContextMatcher {
   getAutoCorrections(
     contexts: Map<string, Context>,
     tool: string,
-  ): Array<{ name: string; pattern: string; replacement: string }> {
+  ): Array<AutoCorrection & { name: string }> {
     const matches = this.match(contexts, { tool });
-    const corrections: Array<{
-      name: string;
-      pattern: string;
-      replacement: string;
-    }> = [];
+    const corrections: Array<AutoCorrection & { name: string }> = [];
 
     for (const { context } of matches) {
       if (!context.auto_convert || !context.auto_corrections) continue;
@@ -76,15 +74,35 @@ export class ContextMatcher {
       for (const [name, correction] of Object.entries(
         context.auto_corrections,
       )) {
-        corrections.push({
-          name,
-          pattern: correction.pattern,
-          replacement: correction.replacement,
-        });
+        corrections.push({ name, ...correction });
       }
     }
 
     return corrections;
+  }
+
+  /** Run every auto-correction that applies to a tool over a text, in order. */
+  applyAutoCorrections(
+    contexts: Map<string, Context>,
+    tool: string,
+    text: string,
+  ): { text: string; applied: string[] } {
+    const applied: string[] = [];
+    let result = text;
+    for (const c of this.getAutoCorrections(contexts, tool)) {
+      const flags = c.multiline ? 'gim' : 'gi';
+      const fix = (part: string): string => part.replace(new RegExp(c.pattern, flags), c.replacement);
+      // split() with one capture group returns the exempt parts at odd indices.
+      const corrected = c.except
+        ? result
+            .split(new RegExp(`(${c.except})`, flags))
+            .map((part, i) => (i % 2 ? part : fix(part)))
+            .join('')
+        : fix(result);
+      if (corrected !== result) applied.push(c.name);
+      result = corrected;
+    }
+    return { text: result, applied };
   }
 
   /**

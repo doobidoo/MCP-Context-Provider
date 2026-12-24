@@ -21,7 +21,9 @@ Four subsystems:
 ```
 src/
   server/             MCP Server (stdio + HTTP transport)
-    index.ts          Entry point, tool handlers, transport selection
+    index.ts          Entry point: configuration, startup log, transport selection
+    mcp-server.ts     createMcpServer(): tool list and tool handlers
+    http.ts           HTTP mode: one MCP server per request, Host check, API key
   types/              TypeScript type definitions
     instinct.ts       Instinct, OutcomeEntry, InstinctCandidate, InstinctQuery
     context.ts        Context, StoreTrigger, RetrieveTrigger, ContextMetadata
@@ -48,6 +50,7 @@ src/
     registry.ts       approve/reject/tune/outcome/remove operations
     formatter.ts      ANSI terminal formatting
 
+plugin/server.mjs     Start command of the Claude Code plugin; compiles dist/ on first start
 hooks/                Claude Code hooks
   instill-trigger.js  Auto-detect corrections/failures → nudge /instill
 instincts/            learned.instincts.yaml — the one instinct store
@@ -80,7 +83,7 @@ mcp-cp outcome <id> + "note"         # Record positive outcome
 
 ## MCP Server
 
-The server exposes these tools via MCP protocol (not exhaustive — see `src/server/index.ts` for the full list):
+The server exposes these tools via MCP protocol (not exhaustive — see `src/server/mcp-server.ts` for the full list):
 
 | Tool | Description |
 |------|-------------|
@@ -125,7 +128,8 @@ The server exposes these tools via MCP protocol (not exhaustive — see `src/ser
 }
 ```
 
-Endpoints: `POST /mcp` (MCP protocol), `GET /health` (status check)
+Endpoints: `POST /mcp` (MCP protocol), `GET /health` (status check). Binds to
+loopback; `MCP_SERVER_HOST` opens it up and then requires `MCP_SERVER_API_KEY`.
 
 ## Environment Variables
 
@@ -136,6 +140,8 @@ Endpoints: `POST /mcp` (MCP protocol), `GET /health` (status check)
 | `MEMORY_BRIDGE_URL` | (none) | Memory service base URL (enables bridge) |
 | `MEMORY_BRIDGE_API_KEY` | (none) | API key for memory service |
 | `MCP_SERVER_PORT` | `3100` | HTTP server port (only with `--http`) |
+| `MCP_SERVER_HOST` | `127.0.0.1` | Address the HTTP server binds to. Anything but loopback requires `MCP_SERVER_API_KEY` |
+| `MCP_SERVER_API_KEY` | (none) | HTTP clients must send it as `Authorization: Bearer <key>` |
 
 ## Store Resolution
 
@@ -215,6 +221,7 @@ A hybrid Claude Code hook that monitors sessions for "mistake signals" and nudge
 **Installation:**
 
 ```bash
+mkdir -p ~/.claude/hooks/core
 cp hooks/instill-trigger.js ~/.claude/hooks/core/instill-trigger.js
 ```
 
@@ -223,7 +230,7 @@ Register in `~/.claude/settings.json` under both `UserPromptSubmit` and `PostToo
 ```json
 {
   "type": "command",
-  "command": "node --no-warnings \"~/.claude/hooks/core/instill-trigger.js\"",
+  "command": "node --no-warnings \"$HOME/.claude/hooks/core/instill-trigger.js\"",
   "timeout": 3
 }
 ```

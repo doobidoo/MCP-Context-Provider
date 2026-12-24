@@ -65,6 +65,18 @@ export interface AutoCorrection {
 
   /** Replacement string (supports capture group refs: $1, $2). */
   replacement: string;
+
+  /**
+   * Let ^ and $ match at every line instead of only at the ends of the text.
+   * Off by default: a rule for a commit subject must not touch the body.
+   */
+  multiline?: boolean;
+
+  /**
+   * Regex for parts of the text the rule must not touch, such as code blocks.
+   * No capture groups: the text is split on it.
+   */
+  except?: string;
 }
 
 // ---------------------------------------------------------------------------

@@ -38,6 +38,8 @@ export const RetrieveTriggerSchema = z.object({
 export const AutoCorrectionSchema = z.object({
   pattern: z.string().min(1),
   replacement: z.string(),
+  multiline: z.boolean().optional(),
+  except: z.string().min(1).optional(),
 });
 
 // ---------------------------------------------------------------------------
@@ -46,7 +48,7 @@ export const AutoCorrectionSchema = z.object({
 
 export const StartupActionSchema = z.object({
   action: z.string().min(1),
-  parameters: z.record(z.unknown()).optional(),
+  parameters: z.record(z.string(), z.unknown()).optional(),
   description: z.string().optional(),
   store_as: z.string().optional(),
   message: z.string().optional(),
@@ -100,18 +102,18 @@ export const ContextSchema = z
     metadata: ContextMetadataSchema,
 
     // Triggers (optional)
-    auto_store_triggers: z.record(StoreTriggerSchema).optional(),
-    auto_retrieve_triggers: z.record(RetrieveTriggerSchema).optional(),
-    auto_corrections: z.record(AutoCorrectionSchema).optional(),
+    auto_store_triggers: z.record(z.string(), StoreTriggerSchema).optional(),
+    auto_retrieve_triggers: z.record(z.string(), RetrieveTriggerSchema).optional(),
+    auto_corrections: z.record(z.string(), AutoCorrectionSchema).optional(),
     session_initialization: SessionInitializationSchema.optional(),
 
     // Domain-specific sections validated loosely
-    syntax_rules: z.record(z.unknown()).optional(),
-    preferences: z.record(z.unknown()).optional(),
-    workflow_patterns: z.record(z.unknown()).optional(),
-    best_practices: z.record(z.unknown()).optional(),
-    hooks: z.record(z.unknown()).optional(),
-    common_commands: z.record(z.string()).optional(),
+    syntax_rules: z.record(z.string(), z.unknown()).optional(),
+    preferences: z.record(z.string(), z.unknown()).optional(),
+    workflow_patterns: z.record(z.string(), z.unknown()).optional(),
+    best_practices: z.record(z.string(), z.unknown()).optional(),
+    hooks: z.record(z.string(), z.unknown()).optional(),
+    common_commands: z.record(z.string(), z.string()).optional(),
   })
   .passthrough(); // Allow additional domain-specific keys
 

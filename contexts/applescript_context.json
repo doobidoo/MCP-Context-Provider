@@ -1,7 +1,7 @@
 {
   "tool_category": "applescript",
   "description": "AppleScript execution context with memory integration for reusable script management",
-  "auto_convert": true,
+  "auto_convert": false,
   "syntax_rules": {
     "script_structure": {
       "format": "tell_application_blocks",
