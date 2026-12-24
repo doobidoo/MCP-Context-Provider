@@ -63,7 +63,7 @@ describe('dokuwiki corrections', () => {
     const page = '# Heading\n'.repeat(40_000);
     const start = performance.now();
     expect(correct('dokuwiki', page).startsWith('====== Heading ======\n')).toBe(true);
-    expect(performance.now() - start).toBeLessThan(1500); // took minutes with a lookahead per heading
+    expect(performance.now() - start).toBeLessThan(1500); // 14 s with a lookahead per heading
   }, 120_000);
 
   it.each([

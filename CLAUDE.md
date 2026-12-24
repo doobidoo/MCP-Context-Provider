@@ -50,6 +50,7 @@ src/
     registry.ts       approve/reject/tune/outcome/remove operations
     formatter.ts      ANSI terminal formatting
 
+plugin/server.mjs     Start command of the Claude Code plugin; compiles dist/ on first start
 hooks/                Claude Code hooks
   instill-trigger.js  Auto-detect corrections/failures → nudge /instill
 instincts/            learned.instincts.yaml — the one instinct store
@@ -220,6 +221,7 @@ A hybrid Claude Code hook that monitors sessions for "mistake signals" and nudge
 **Installation:**
 
 ```bash
+mkdir -p ~/.claude/hooks/core
 cp hooks/instill-trigger.js ~/.claude/hooks/core/instill-trigger.js
 ```
 
@@ -228,7 +230,7 @@ Register in `~/.claude/settings.json` under both `UserPromptSubmit` and `PostToo
 ```json
 {
   "type": "command",
-  "command": "node --no-warnings \"~/.claude/hooks/core/instill-trigger.js\"",
+  "command": "node --no-warnings \"$HOME/.claude/hooks/core/instill-trigger.js\"",
   "timeout": 3
 }
 ```

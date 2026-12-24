@@ -27,17 +27,7 @@
         "confidence-scoring",
         "tool-context"
       ],
-      "category": "code-intelligence",
-      "mcpServers": {
-        "context-provider": {
-          "command": "node",
-          "args": ["${CLAUDE_PLUGIN_ROOT}/dist/server/index.js"],
-          "env": {
-            "CONTEXTS_PATH": "${CLAUDE_PLUGIN_ROOT}/contexts",
-            "INSTINCTS_PATH": "${CLAUDE_PLUGIN_ROOT}/instincts"
-          }
-        }
-      }
+      "category": "code-intelligence"
     }
   ]
 }

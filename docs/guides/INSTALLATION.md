@@ -111,16 +111,15 @@ The repository is also a Claude Code plugin marketplace:
 /plugin install context-provider@mcp-context-provider
 ```
 
-The plugin registers the MCP server with paths inside the plugin directory, so
-there is no config file to edit. Two things to know:
+There is no config file to edit and nothing to build. Claude Code installs the
+dependencies, and the first start of each version compiles the server, which
+takes a few seconds. If npm was not available during the install, the server log
+names the command to run.
 
-- **Build it once.** The repository does not ship the compiled server (`dist/`
-  is not checked in), and the plugin starts `dist/server/index.js`. Run
-  `npm install && npm run build` in the installed plugin directory, below
-  `~/.claude/plugins/`, then restart Claude Code. Repeat after a plugin update.
-- **The store is in the plugin directory.** The plugin sets `INSTINCTS_PATH` to
-  its own `instincts/` folder instead of the user-level default.
-  `list_instincts` reports the path in use.
+Instincts are kept in the user-level store, `~/.local/share/mcp-context-provider/instincts`,
+so they survive plugin updates. Up to beta.4 the plugin kept them in its own
+directory; if you used it then, merge that file once with
+`mcp-cp import <plugin directory>/instincts/learned.instincts.yaml`.
 
 ## The `/instill` Skill
 
