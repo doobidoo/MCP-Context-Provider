@@ -114,12 +114,18 @@ The repository is also a Claude Code plugin marketplace:
 There is no config file to edit and nothing to build. Claude Code installs the
 dependencies, and the first start of each version compiles the server, which
 takes a few seconds. If npm was not available during the install, the server log
-names the command to run.
+names the command to run. A marketplace added from a local checkout is the
+exception: the plugin runs in place there, so run `npm ci` in the checkout first.
 
 Instincts are kept in the user-level store, `~/.local/share/mcp-context-provider/instincts`,
 so they survive plugin updates. Up to beta.4 the plugin kept them in its own
-directory; if you used it then, merge that file once with
-`mcp-cp import <plugin directory>/instincts/learned.instincts.yaml`.
+directory. If you used it then, start the new version once and merge the old
+file, with both directories below
+`~/.claude/plugins/cache/mcp-context-provider/context-provider/`:
+
+```bash
+node <new version>/dist/cli/index.js import <old version>/instincts/learned.instincts.yaml
+```
 
 ## The `/instill` Skill
 

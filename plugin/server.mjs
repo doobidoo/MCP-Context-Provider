@@ -5,6 +5,10 @@
  * dist/ is not in the repository. Claude Code installs node_modules for a
  * plugin but runs no build, so the first start of each installed version
  * compiles the server. Later starts find dist/ and go straight to it.
+ *
+ * ponytail: relies on that install including devDependencies (typescript), seen
+ * with Claude Code 2.1.358 but not documented. If it stops, make typescript a
+ * dependency or check in a bundle.
  */
 
 import { spawnSync } from 'node:child_process';
