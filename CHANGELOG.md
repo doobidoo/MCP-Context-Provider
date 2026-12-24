@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Auto-corrections in the `azure`, `applescript` and `task-management` contexts are guidance only** (`auto_convert: false`): several of them matched ordinary prose or replaced text with a remark. "Please review the storage account" came back as "rg-Please-review-the rg-staccount". The rules stay in the context for the model to read. The two `branch_name_*` rules of the `git` context are gone for the same reason: they hyphenated every pair of words in a commit message. The branch format is still described under `branch_naming`.
 
 ### Security
+- **A regex from a context or instinct file could hang the server**: a pattern that backtracks without end, such as `(a+)+$`, blocked the whole process, and these files can come from `restore_contexts` or an import. Matching now has a time limit. An instinct with such a pattern is skipped and named in the log; `apply_auto_corrections` returns an error naming the rule. This affected `trigger_patterns` as well as the auto-corrections.
 - **Dependencies with known vulnerabilities updated**: `npm audit --omit=dev` went from 13 findings to none. The MCP SDK is at 1.32.3, `yaml` at 2.9.1 and `zod` at 4.6.7. The zod 4 change is internal; context and instinct files are validated as before.
 
 ### Fixed
