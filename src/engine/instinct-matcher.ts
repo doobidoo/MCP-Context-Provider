@@ -8,6 +8,12 @@ import type {
   InstinctMatch,
   InstinctQuery,
 } from '../types/instinct.js';
+import { withTimeLimit } from './time-limit.js';
+
+/** For the patterns of one instinct; they normally take microseconds. */
+const INSTINCT_LIMIT_MS = 200;
+/** For all instincts together, so that many slow ones do not add up. */
+const MATCH_LIMIT_MS = 1000;
 
 export class InstinctMatcher {
   /**
@@ -17,13 +23,23 @@ export class InstinctMatcher {
   match(file: InstinctFile, query: InstinctQuery): InstinctMatch[] {
     const threshold = query.min_confidence ?? 0;
     const matches: InstinctMatch[] = [];
+    const deadline = Date.now() + MATCH_LIMIT_MS;
 
     for (const instinct of Object.values(file.instincts)) {
       if (!this.isEligible(instinct, query, threshold)) continue;
 
-      const matchedPattern = this.findMatchingPattern(
-        instinct.trigger_patterns,
-        query.input,
+      const left = deadline - Date.now();
+      if (left <= 0) {
+        console.error('[mcp-cp] matching stopped: trigger_patterns take too long, remaining instincts skipped');
+        break;
+      }
+      const matchedPattern = withTimeLimit(
+        Math.min(INSTINCT_LIMIT_MS, left),
+        () => this.findMatchingPattern(instinct.trigger_patterns, query.input),
+        () => {
+          console.error(`[mcp-cp] instinct ${JSON.stringify(instinct.id)} skipped: its trigger_patterns take too long`);
+          return undefined;
+        },
       );
       if (!matchedPattern) continue;
 

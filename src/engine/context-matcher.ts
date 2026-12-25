@@ -7,6 +7,10 @@
  */
 
 import type { AutoCorrection, Context, ContextMatch, ContextQuery, StoreTrigger } from '../types/context.js';
+import { withTimeLimit } from './time-limit.js';
+
+/** For all corrections of one text; a page of 40,000 headings takes well under a second. */
+const CORRECTIONS_LIMIT_MS = 2000;
 
 const PRIORITY_ORDER: Record<string, number> = {
   high: 3,
@@ -81,15 +85,35 @@ export class ContextMatcher {
     return corrections;
   }
 
-  /** Run every auto-correction that applies to a tool over a text, in order. */
+  /**
+   * Run every auto-correction that applies to a tool over a text, in order.
+   * Throws when they take too long: a half-corrected text would look finished.
+   */
   applyAutoCorrections(
     contexts: Map<string, Context>,
     tool: string,
     text: string,
   ): { text: string; applied: string[] } {
+    const corrections = this.getAutoCorrections(contexts, tool);
+    let current = '';
+    return withTimeLimit(
+      CORRECTIONS_LIMIT_MS,
+      () => this.runCorrections(corrections, text, (name) => (current = name)),
+      () => {
+        throw new Error(`auto-correction ${JSON.stringify(current)} takes too long on this text; check its pattern`);
+      },
+    );
+  }
+
+  private runCorrections(
+    corrections: Array<AutoCorrection & { name: string }>,
+    text: string,
+    onStart: (name: string) => void,
+  ): { text: string; applied: string[] } {
     const applied: string[] = [];
     let result = text;
-    for (const c of this.getAutoCorrections(contexts, tool)) {
+    for (const c of corrections) {
+      onStart(c.name);
       const flags = c.multiline ? 'gim' : 'gi';
       const fix = (part: string): string => part.replace(new RegExp(c.pattern, flags), c.replacement);
       // split() with one capture group returns the exempt parts at odd indices.
