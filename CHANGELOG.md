@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0-beta.6] - 2026-12-25
+
 ### Added
 - **MCPB bundle on every release**: `mcp-context-provider.mcpb` holds the compiled server, its dependencies and the shipped contexts. Claude Desktop installs it from the file, without a checkout, a build or a config entry. Learned instincts stay in the user-level store, so an update keeps them.
 - **Entry in the MCP Registry**: the release workflow publishes `io.github.doobidoo/mcp-context-provider` to registry.modelcontextprotocol.io with every release, pointing to that bundle. It logs in with the workflow's own identity, so there is no secret to keep.
