@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0-beta.5] - 2026-12-25
+
 ### Removed
 - **`filename` parameter of `store_instinct`**: the engine reads `learned.instincts.yaml` and nothing else, so any other name produced an instinct that was reported as stored and never loaded. It was also joined to the store path unchecked, so `../x.yaml` created a file outside the store.
 
