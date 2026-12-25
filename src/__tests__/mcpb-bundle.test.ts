@@ -69,7 +69,10 @@ describe('MCP Registry entry', () => {
   it('is published by the release workflow, after the bundle is uploaded', async () => {
     const server = await json(join(packageRoot, 'server.json'));
     expect(server.description.length).toBeLessThanOrEqual(100); // registry limit
-    const { jobs } = parse(await readFile(join(packageRoot, '.github/workflows/release.yml'), 'utf-8'));
+    const workflow = await readFile(join(packageRoot, '.github/workflows/release.yml'), 'utf-8');
+    // A tag can be moved, and these jobs can write releases and registry entries.
+    expect(workflow.match(/uses: (?!\S+@[0-9a-f]{40} ).*/g)).toBeNull();
+    const { jobs } = parse(workflow);
     const job = jobs['publish-mcp-registry'];
     expect(job.needs).toBe('create-release');
     // Its own permissions: the workflow default could write to the repository.
