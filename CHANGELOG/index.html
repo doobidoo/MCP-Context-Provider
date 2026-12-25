@@ -2026,6 +2026,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 </ul>
 <h3 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>A regex from a context or instinct file could hang the server</strong>: a pattern that backtracks without end, such as <code>(a+)+$</code>, blocked the whole process, and these files can come from <code>restore_contexts</code> or an import. Matching now has a time limit. An instinct with such a pattern is skipped and named in the log; <code>apply_auto_corrections</code> returns an error naming the rule. This affected <code>trigger_patterns</code> as well as the auto-corrections.</li>
 <li><strong>Dependencies with known vulnerabilities updated</strong>: <code>npm audit --omit=dev</code> went from 13 findings to none. The MCP SDK is at 1.32.3, <code>yaml</code> at 2.9.1 and <code>zod</code> at 4.6.7. The zod 4 change is internal; context and instinct files are validated as before.</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
