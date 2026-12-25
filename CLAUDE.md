@@ -51,6 +51,9 @@ src/
     formatter.ts      ANSI terminal formatting
 
 plugin/server.mjs     Start command of the Claude Code plugin; compiles dist/ on first start
+mcpb/manifest.json    Manifest of the MCPB bundle; the build sets the version
+scripts/build-mcpb.sh Builds the bundle a release ships
+server.json           MCP Registry entry; release.yml adds version, URL and hash
 hooks/                Claude Code hooks
   instill-trigger.js  Auto-detect corrections/failures → nudge /instill
 instincts/            learned.instincts.yaml — the one instinct store
@@ -265,8 +268,10 @@ Register in `~/.claude/settings.json` under both `UserPromptSubmit` and `PostToo
    `v*` tag push runs `.github/workflows/release.yml`: lint, build and test
    again, then `gh release create` with generated notes. `-alpha` tags are
    marked pre-release; every other tag, beta and rc included, becomes the
-   "Latest" release shown on the repository page. The npm publish job in that
-   workflow is commented out, so no package is published.
+   "Latest" release shown on the repository page. The release carries the MCPB
+   bundle (`scripts/build-mcpb.sh`), and the job `publish-mcp-registry` enters
+   it in the MCP Registry. The npm publish job in that workflow is commented
+   out, so there is no npm package.
 5. Docs deploy to GitHub Pages via `.github/workflows/docs.yml` on changes to
    `docs/**` or `mkdocs.yml` on `main`.
 6. Current phase: **beta** — see `CHANGELOG.md` for the latest release and the

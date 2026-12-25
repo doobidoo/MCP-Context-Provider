@@ -46,6 +46,17 @@ Follow [Keep a Changelog](https://keepachangelog.com/en/1.0.0/):
 - The release commit goes through a pull request; the tag is set on the merged commit on `main`
 - Pushing the `vX.Y.Z` tag runs `.github/workflows/release.yml`, which creates the GitHub release
 
+## MCP Registry
+
+`server.json` is the entry for [registry.modelcontextprotocol.io](https://registry.modelcontextprotocol.io).
+Neither it nor `mcpb/manifest.json` is a version file: `release.yml` fills in the
+version, and for `server.json` the bundle's URL and hash. Do not bump them.
+
+The job `publish-mcp-registry` runs after the GitHub release exists and logs in with
+the workflow's OIDC token. A version can be published only once and not changed
+afterwards. If the job is red, the release itself is fine; repeat only that part with
+`gh run rerun <run-id> --failed`.
+
 ## Version Bump Decision Matrix
 
 | Change | Bump |

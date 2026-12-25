@@ -12,8 +12,8 @@ jobs:
   test-and-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           cache: npm
@@ -26,7 +26,7 @@ jobs:
     needs: test-and-build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Determine pre-release
         id: prerelease
         run: |
@@ -41,6 +41,18 @@ jobs:
           else
             echo "flag=--latest" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - name: Build the MCPB bundle
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          # The bundle takes its version from package.json, the registry from the tag.
+          test "v$(node -p 'require("./package.json").version')" = "$TAG_NAME"
+          npm ci
+          scripts/build-mcpb.sh mcp-context-provider.mcpb
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -50,14 +62,65 @@ jobs:
           gh release create "$TAG_NAME" \
             --title "$TAG_NAME" \
             --generate-notes \
-            $PRERELEASE_FLAG
+            $PRERELEASE_FLAG \
+            mcp-context-provider.mcpb
+
+  # The registry entry points to the bundle on the release page. A job of its
+  # own: when the registry is down the release is out all the same, and
+  # `gh run rerun <run-id> --failed` repeats only this part.
+  publish-mcp-registry:
+    needs: create-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # mcp-publisher login github-oidc
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Publish server.json for this version
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          # Bump both together; the digest is listed on the release page of
+          # modelcontextprotocol/registry.
+          PUBLISHER_VERSION: v1.8.42
+          PUBLISHER_SHA256: f4d61a0bff64fb829bb9be5baaa09e9d1fa3f63ada3f25d2017ce3a4109ba694
+        run: |
+          set -euo pipefail
+          V="${TAG_NAME#v}"
+          ENTRY="https://registry.modelcontextprotocol.io/v0/servers/io.github.doobidoo%2Fmcp-context-provider/versions/$V"
+          BUNDLE="https://github.com/doobidoo/MCP-Context-Provider/releases/download/$TAG_NAME/mcp-context-provider.mcpb"
+          # A version can be published only once, so a re-run after a success ends here.
+          if curl -fsS -o /dev/null "$ENTRY"; then
+            echo "$V is already in the MCP Registry"
+            exit 0
+          fi
+
+          curl -fsSL -o /tmp/mcp-publisher.tar.gz \
+            "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz"
+          echo "$PUBLISHER_SHA256  /tmp/mcp-publisher.tar.gz" | sha256sum -c -
+          tar xzf /tmp/mcp-publisher.tar.gz -C /tmp mcp-publisher
+
+          # Hash what users download, not what the previous job built.
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o /tmp/bundle.mcpb "$BUNDLE"
+          SHA="$(sha256sum /tmp/bundle.mcpb | cut -d' ' -f1)"
+
+          jq --arg v "$V" --arg url "$BUNDLE" --arg sha "$SHA" \
+            '.version = $v | .packages[0] += {identifier: $url, version: $v, fileSha256: $sha}' \
+            server.json > /tmp/server.json
+          /tmp/mcp-publisher validate /tmp/server.json
+          /tmp/mcp-publisher login github-oidc
+          /tmp/mcp-publisher publish /tmp/server.json
+
+          # Read the entry back instead of trusting the exit code.
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$ENTRY" \
+            | jq -e --arg v "$V" '.server.version == $v'
 
   # publish:
   #   needs: create-release
   #   runs-on: ubuntu-latest
   #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-node@v4
+  #     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+  #     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
   #       with:
   #         node-version: 20
   #         cache: npm

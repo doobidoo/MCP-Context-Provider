@@ -1,0 +1,47 @@
+{
+  "manifest_version": "0.3",
+  "name": "mcp-context-provider",
+  "display_name": "MCP Context Provider",
+  "version": "0.0.0",
+  "description": "Tool-specific context rules and learned, human-approved instincts for Claude across sessions.",
+  "author": {
+    "name": "doobidoo",
+    "url": "https://github.com/doobidoo"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/doobidoo/MCP-Context-Provider.git"
+  },
+  "documentation": "https://doobidoo.github.io/MCP-Context-Provider/",
+  "support": "https://github.com/doobidoo/MCP-Context-Provider/issues",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/server/index.js"
+      ],
+      "env": {
+        "INSTINCTS_PATH": "${HOME}/.local/share/mcp-context-provider/instincts"
+      }
+    }
+  },
+  "keywords": [
+    "mcp",
+    "context",
+    "instinct",
+    "learning"
+  ],
+  "license": "Apache-2.0",
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=20"
+    }
+  }
+}

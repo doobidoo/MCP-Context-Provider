@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.doobidoo/mcp-context-provider",
+  "title": "MCP Context Provider",
+  "description": "Tool-specific context rules and learned, human-approved instincts for Claude across sessions.",
+  "repository": {
+    "url": "https://github.com/doobidoo/MCP-Context-Provider",
+    "source": "github"
+  },
+  "websiteUrl": "https://doobidoo.github.io/MCP-Context-Provider/",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
