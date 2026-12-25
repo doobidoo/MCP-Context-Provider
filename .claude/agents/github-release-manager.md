@@ -141,7 +141,10 @@ gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId -
 If the run fails, report the failing job and its log. The tag stays where it is;
 do not move or delete it without asking.
 
-No package is published: the npm publish job in `release.yml` is commented out.
+The run also attaches `mcp-context-provider.mcpb` to the release and publishes the
+MCP Registry entry (`publish-mcp-registry`). If only that last job is red, the release
+is out; repeat it with `gh run rerun <run-id> --failed`. There is no npm package: the
+npm publish job in `release.yml` is commented out.
 
 ## Post-Release Verification
 
@@ -157,6 +160,9 @@ cat VERSION
 # Verify GitHub release
 gh release view vX.Y.Z --json tagName,isPrerelease,url
 gh api repos/doobidoo/MCP-Context-Provider/releases/latest --jq .tag_name
+
+# Verify the MCP Registry entry
+curl -fsS "https://registry.modelcontextprotocol.io/v0/servers/io.github.doobidoo%2Fmcp-context-provider/versions/X.Y.Z" | jq .server.packages
 ```
 
 ## Rules

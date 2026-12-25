@@ -39,7 +39,13 @@ README says `mcp-cp`.
 
 ### Claude Desktop
 
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
+Download `mcp-context-provider.mcpb` from the
+[latest release](https://github.com/doobidoo/MCP-Context-Provider/releases/latest)
+and open it with Claude Desktop. There is nothing to build or configure. The
+server is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io/?q=mcp-context-provider)
+as `io.github.doobidoo/mcp-context-provider`.
+
+To run it from a checkout instead, add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
 
 ```json
 {

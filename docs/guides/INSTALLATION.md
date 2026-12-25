@@ -1,5 +1,9 @@
 # Installation
 
+Claude Desktop only: download `mcp-context-provider.mcpb` from the
+[latest release](https://github.com/doobidoo/MCP-Context-Provider/releases/latest)
+and open it. The rest of this page is for running the server from source.
+
 ## Requirements
 
 - Node.js >= 20
@@ -271,7 +275,7 @@ v2.0 is a complete rewrite from Python to TypeScript. Key changes:
 | `python context_provider_server.py` | `node dist/server/index.js` |
 | `CONTEXT_CONFIG_DIR` | `CONTEXTS_PATH` |
 | `AUTO_LOAD_CONTEXTS` | Always auto-loads |
-| DXT packaging | npm install |
+| DXT packaging | MCPB bundle on the release page, or a build from source |
 | 4 MCP tools | Context tools plus instinct lifecycle tools |
 | No instincts | Instinct engine with confidence scoring |
 | stdio only | stdio + HTTP transport |
