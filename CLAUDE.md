@@ -54,8 +54,10 @@ plugin/server.mjs     Start command of the Claude Code plugin; compiles dist/ on
 mcpb/manifest.json    Manifest of the MCPB bundle; the build sets the version
 scripts/build-mcpb.sh Builds the bundle a release ships
 server.json           MCP Registry entry; release.yml adds version, URL and hash
-hooks/                Claude Code hooks
-  instill-trigger.js  Auto-detect corrections/failures → nudge /instill
+hooks/                Claude Code and Codex hooks
+  instill-trigger.js  Suggest reviewing recurring corrections or failures
+.agents/skills/       Codex skills
+  instill/SKILL.md    $instill — review rules from a session
 instincts/            learned.instincts.yaml — the one instinct store
 contexts/             JSON context files (*_context.json)
 .claude/skills/       Claude Code skills
@@ -207,38 +209,12 @@ ln -s /path/to/mcp-context-provider/.claude/skills/instill.md ~/.claude/skills/i
 
 ### Instill Auto-Trigger (`hooks/instill-trigger.js`)
 
-A hybrid Claude Code hook that monitors sessions for "mistake signals" and nudges Claude to suggest `/instill` when a threshold is reached.
-
-**Hook events:** `UserPromptSubmit`, `PostToolUse`
-
-**Detection:**
-- **Corrections** (UserPromptSubmit) — 20+ regex patterns detect "no not that", "that's wrong", "still broken", explicit preferences, frustration signals; false-positive filtering excludes questions and uncertainty
-- **Tool failures** (PostToolUse) — exit codes, tracebacks, permission errors on Bash/Edit/Write; benign patterns (no files found, nothing to commit, already exists) are excluded
-
-**Scoring:**
-- Corrections weighted 1.5x, tool failures 0.5x
-- Combined threshold: 3.0 (configurable via `CONFIG` object)
-- Max 1 nudge per session
-- Per-session state stored in `/tmp/claude-instill-<session_id>.json`
-
-**Installation:**
-
-```bash
-mkdir -p ~/.claude/hooks/core
-cp hooks/instill-trigger.js ~/.claude/hooks/core/instill-trigger.js
-```
-
-Register in `~/.claude/settings.json` under both `UserPromptSubmit` and `PostToolUse`:
-
-```json
-{
-  "type": "command",
-  "command": "node --no-warnings \"$HOME/.claude/hooks/core/instill-trigger.js\"",
-  "timeout": 3
-}
-```
-
-**Output:** JSON `{ "systemMessage": "..." }` when threshold is met, silent otherwise.
+The standalone Node hook supports Claude Code and Codex. See
+[Installation](docs/guides/INSTALLATION.md#optional-instill-trigger) for
+the event matchers, client arguments and scoring. The hook returns
+`hookSpecificOutput.additionalContext` once per session and never writes
+to the instinct registry. Test it with
+`npm test -- src/__tests__/instill-trigger.test.ts`.
 
 ## Development Processes
 

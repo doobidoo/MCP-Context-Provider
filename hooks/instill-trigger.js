@@ -1,335 +1,147 @@
 #!/usr/bin/env node
-/**
- * Instill Trigger Hook
- *
- * Detects user corrections (UserPromptSubmit) and tool failures (PostToolUse),
- * tracks a session-level counter, and nudges Claude to suggest /instill after
- * a configurable threshold of "mistake signals" is reached.
- *
- * Hook events: UserPromptSubmit, PostToolUse
- * Output: JSON with systemMessage when threshold is met
- *
- * @module instill-trigger
- * @version 1.0.0
- */
-
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const os = require('os');
-
-// ── Configuration ──────────────────────────────────────────────────────────
-
+// One standalone script for Claude Code and Codex. Dynamic imports work both in
+// this ESM checkout and when the file is copied into a CommonJS hooks directory.
 const CONFIG = {
-    // Number of mistake signals before nudging
-    correctionThreshold: 2,
-    failureThreshold: 3,
-    // Combined threshold (corrections + failures weighted)
+    correctionWeight: 1.5,
+    failureWeight: 0.5,
     combinedThreshold: 3,
-    // Weights for combined scoring
-    correctionWeight: 1.5,  // User corrections are stronger signals
-    failureWeight: 0.5,     // Tool failures are weaker (some are just iterative)
-    // Cooldown: don't nudge more than once per session
-    maxNudgesPerSession: 1,
-    // Tool failures that are "normal" and should be ignored
-    ignoredErrorPatterns: [
-        /No files found/i,                 // Glob finding nothing is normal
-        /No such file or directory/i,      // Exploring paths
-        /already exists/i,                 // Idempotent operations
-        /nothing to commit/i,             // Clean git state
-        /up to date/i,                     // Already current
-    ],
-    // Patterns in tool output indicating real failures
-    failurePatterns: [
-        /error/i,
-        /failed/i,
-        /exit code [1-9]/i,
-        /traceback/i,
-        /exception/i,
-        /permission denied/i,
-        /syntax error/i,
-        /command not found/i,
-    ],
 };
 
-// ── Correction Detection Patterns ──────────────────────────────────────────
-
 const CORRECTION_PATTERNS = [
-    // Direct corrections
-    /\bno[,.]?\s+(not\s+)?that/i,
-    /\bthat'?s\s+(not|wrong)/i,
-    /\bwrong\b/i,
-    /\bnot\s+what\s+I\s+(meant|asked|said|wanted)/i,
-    /\bI\s+(said|meant|asked|wanted)\b/i,
-    /\bincorrect\b/i,
-    /\bthat\s+doesn'?t?\s+work/i,
-    /\bstill\s+(not|broken|failing|missing|wrong)/i,
-    /\bdidn'?t\s+work/i,
-    /\bisn'?t?\s+working/i,
-    // Redirection
-    /\binstead[,.]?\s+(do|use|try)/i,
-    /\bdon'?t\s+(do|use|add|change|modify|remove)/i,
-    /\bshouldn'?t/i,
-    /\bactually[,.]?\s+(I|we|it|the)/i,
-    /\blet'?s?\s+not\b/i,
-    // Frustration signals
-    /\bagain\b.*\b(wrong|fail|error|broken)/i,
-    /\bstill\s+(the\s+)?same\s+(error|issue|problem|bug)/i,
-    /\byou\s+(already|just)\s+(did|made|broke)/i,
-    // Explicit preference override
-    /\balways\s+use\b/i,
-    /\bnever\s+(use|do|add)\b/i,
-    /\bI\s+prefer\b/i,
-    /\bplease\s+stop\b/i,
+    /^no[,!.]?\s+(?:not |that|i meant|use |please )/i,
+    /^(?:that(?:'s| is) (?:not|wrong)|not what i (?:meant|asked|said|wanted))\b/i,
+    /^(?:wrong|incorrect|i (?:said|meant|asked|wanted))\b/i,
+    /^(?:that |it )?(?:doesn't|didn't) work\b/i,
+    /^(?:it's |it is )?still (?:not|broken|failing|missing|wrong|the same (?:error|issue|problem))\b/i,
+    /^(?:it |that )isn't working\b/i,
+    /^(?:you (?:already|just) (?:did|made|broke)|let's not|please stop)\b/i,
+    /^(?:please )?(?:instead,? (?:do|use|try)|always use|never (?:use|do|add)|stop doing|i prefer)\b/i,
+    /^(?:please )?don't (?:do|use|add|change|modify|remove)\b/i,
+    /^nein[,!. ]+/i,
+    /^(?:das |so |es )?(?:stimmt|funktioniert|klappt|geht|passt) (?:immer noch |so |noch )?nicht\b/i,
+    /^so (?:funktioniert|geht|stimmt|klappt) das nicht\b/i,
+    /^das (?:ist|war) (?:so |wieder |immer noch )?(?:falsch|nicht (?:richtig|korrekt|gemeint|was ich))\b/i,
+    /^(?:falsch|ich meinte|ich (?:hatte|habe) (?:doch |schon )?gesagt|so habe ich das nicht gemeint)\b/i,
+    /^(?:bitte )?(?:verwende|benutze|nutze) (?:stattdessen|immer|nie)\b/i,
+    /^immer noch (?:falsch|kaputt|derselbe|der gleiche)\b/i,
 ];
-
-// Patterns that look like corrections but aren't (reduce false positives)
-const FALSE_POSITIVE_PATTERNS = [
-    /\bno[,.]?\s+(I\s+)?(don'?t\s+)?(think|know|need|have)/i, // "no I don't think so"
-    /\bwrong\s+(with|about)\b/i,   // "what's wrong with X" (question, not correction)
-    /\bnot\s+sure/i,                // Uncertainty, not correction
-    /\bif\s+.*wrong/i,              // Conditional, not correction
-];
-
-// ── State Management ───────────────────────────────────────────────────────
-
-function getStateFilePath(sessionId) {
-    return path.join(os.tmpdir(), `claude-instill-${sessionId || 'default'}.json`);
-}
-
-function loadState(sessionId) {
-    try {
-        const statePath = getStateFilePath(sessionId);
-        if (fs.existsSync(statePath)) {
-            return JSON.parse(fs.readFileSync(statePath, 'utf8'));
-        }
-    } catch (e) {
-        // Corrupted state, start fresh
-    }
-    return {
-        corrections: 0,
-        failures: 0,
-        nudgeCount: 0,
-        correctionExcerpts: [],
-        failureExcerpts: [],
-        createdAt: new Date().toISOString(),
-    };
-}
-
-function saveState(sessionId, state) {
-    try {
-        const statePath = getStateFilePath(sessionId);
-        fs.writeFileSync(statePath, JSON.stringify(state, null, 2));
-    } catch (e) {
-        // Non-critical, don't block
-    }
-}
-
-// ── Detection Logic ────────────────────────────────────────────────────────
 
 function isCorrection(prompt) {
-    if (!prompt || typeof prompt !== 'string') return { isCorrection: false };
-
-    const trimmed = prompt.trim();
-
-    // Skip very short prompts (single words like "no" might be answers, not corrections)
-    if (trimmed.length < 8) return { isCorrection: false };
-
-    // Check false positives first
-    for (const fp of FALSE_POSITIVE_PATTERNS) {
-        if (fp.test(trimmed)) return { isCorrection: false };
-    }
-
-    // Check correction patterns
-    const matches = [];
-    for (const pattern of CORRECTION_PATTERNS) {
-        const match = trimmed.match(pattern);
-        if (match) {
-            matches.push(match[0]);
-        }
-    }
-
-    if (matches.length === 0) return { isCorrection: false };
-
-    // Require at least some substance (not just "wrong")
-    const confidence = Math.min(0.5 + matches.length * 0.15, 1.0);
-
-    return {
-        isCorrection: true,
-        confidence,
-        matchedPatterns: matches,
-        excerpt: trimmed.substring(0, 120),
-    };
+    if (typeof prompt !== 'string') return false;
+    // Ignore quoted replies and examples pasted below the request.
+    const line = prompt.trim().slice(0, 400).split('\n', 1)[0];
+    if (line.length < 8 || line.trimEnd().endsWith('?')) return false;
+    if (/^nein[,!. ]+(?:danke|passt|alles gut|brauche ich nicht|das ist (?:ok|richtig))\b/i.test(line)) return false;
+    return CORRECTION_PATTERNS.some(pattern => pattern.test(line));
 }
 
-function isToolFailure(toolName, toolInput, toolResponse) {
-    // Only check Bash and specific tool types
-    if (!['Bash', 'Edit', 'Write'].includes(toolName)) return { isFailure: false };
+function isToolFailure(input) {
+    const { tool_name: tool, tool_response: result, hook_event_name: event } = input;
+    if (!['Bash', 'Edit', 'Write', 'apply_patch'].includes(tool)) return false;
+    if (input.is_interrupt || input.cancelled || result?.interrupted) return false;
 
-    const responseStr = typeof toolResponse === 'string'
-        ? toolResponse
-        : JSON.stringify(toolResponse || {});
-
-    // Check ignored patterns first
-    for (const ignored of CONFIG.ignoredErrorPatterns) {
-        if (ignored.test(responseStr)) return { isFailure: false };
+    // Claude reports failures separately. Codex can send a structured status
+    // or an exit-code header followed by arbitrary (possibly quoted) output.
+    const failureEvent = event === 'PostToolUseFailure';
+    if (!failureEvent && event !== 'PostToolUse') return false;
+    const output = typeof result === 'string' ? result : result?.output || result?.stderr || result?.stdout;
+    const text = String(input.error || result?.error || output || '').slice(0, 1600);
+    const code = result?.exit_code ?? result?.exitCode ?? input.exit_code ?? input.tool_exit_code
+        ?? text.match(/^(?:exit code:?\s*|process exited with code\s+)(-?\d+)\b/i)?.[1];
+    const hasCode = code != null && /^-?\d+$/.test(String(code));
+    if (hasCode && Number(code) === 0) return false;
+    if (/no files found|no such file or directory|already exists|nothing to commit|^up to date\b/i.test(text)) {
+        return false;
     }
-
-    // Check for failure signals
-    const failureMatches = [];
-    for (const pattern of CONFIG.failurePatterns) {
-        if (pattern.test(responseStr)) {
-            failureMatches.push(pattern.source);
-        }
-    }
-
-    // Check exit code for Bash
-    if (toolName === 'Bash') {
-        const exitCodeMatch = responseStr.match(/exit code (\d+)/i);
-        if (exitCodeMatch && parseInt(exitCodeMatch[1]) !== 0) {
-            failureMatches.push(`exit_code_${exitCodeMatch[1]}`);
-        }
-        // Also check the tool_response structure
-        if (toolResponse && typeof toolResponse === 'object') {
-            if (toolResponse.exitCode && toolResponse.exitCode !== 0) {
-                failureMatches.push(`exit_code_${toolResponse.exitCode}`);
-            }
-            // Check stderr in error field
-            if (toolResponse.error) {
-                failureMatches.push('stderr_present');
-            }
-        }
-    }
-
-    if (failureMatches.length === 0) return { isFailure: false };
-
-    const command = toolInput?.command || toolInput?.file_path || 'unknown';
-    return {
-        isFailure: true,
-        matchCount: failureMatches.length,
-        excerpt: `${toolName}: ${command}`.substring(0, 80),
-    };
+    return failureEvent || hasCode || result?.isError === true || result?.success === false ||
+        Boolean(result?.error) ||
+        (tool === 'apply_patch' && /^(?:apply_patch verification failed|failed to (?:read|write) file)/i.test(text));
 }
 
-// ── Nudge Generation ───────────────────────────────────────────────────────
-
-function shouldNudge(state) {
-    if (state.nudgeCount >= CONFIG.maxNudgesPerSession) return false;
-
-    const combinedScore =
-        state.corrections * CONFIG.correctionWeight +
-        state.failures * CONFIG.failureWeight;
-
-    return (
-        combinedScore >= CONFIG.combinedThreshold ||
-        state.corrections >= CONFIG.correctionThreshold
-    );
+function shouldNudge(signals) {
+    let score = 0;
+    for (const signal of signals) {
+        if (signal === 'C') score += CONFIG.correctionWeight;
+        if (signal === 'F') score += CONFIG.failureWeight;
+    }
+    return score >= CONFIG.combinedThreshold;
 }
 
-function buildNudgeMessage(state) {
-    const parts = [];
+async function record(client, sessionId, signal) {
+    const fs = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const { createHash } = await import('node:crypto');
+    const id = createHash('sha256').update(client + '\0' + sessionId).digest('hex');
+    const dir = join(tmpdir(), 'instill-' + id);
+    const signals = join(dir, 'signals');
+    const notified = join(dir, 'notified');
 
-    if (state.corrections > 0) {
-        parts.push(`${state.corrections} correction(s) detected`);
+    if (signal) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const stat = fs.lstatSync(dir);
+    if (!stat.isDirectory()) return false;
+    if (process.getuid && (stat.uid !== process.getuid() || (stat.mode & 0o077))) return false;
+
+    if (!signal) {
+        fs.rmSync(signals, { force: true });
+        fs.rmSync(notified, { force: true });
+        fs.rmdirSync(dir);
+        return false;
     }
-    if (state.failures > 0) {
-        parts.push(`${state.failures} tool failure(s)`);
-    }
 
-    const excerpts = [
-        ...state.correctionExcerpts.slice(-2),
-        ...state.failureExcerpts.slice(-2),
-    ].map(e => `  - ${e}`).join('\n');
-
-    return [
-        `[instill-trigger] Session has accumulated ${parts.join(' and ')}.`,
-        `Signals:`,
-        excerpts,
-        ``,
-        `Consider suggesting /instill to the user before ending this session,`,
-        `so these correction patterns can be distilled into reusable instincts.`,
-        `Only suggest this once, naturally, when there's a pause in the work.`,
-    ].join('\n');
+    // Concurrent tools append one byte each instead of overwriting a shared
+    // counter. Only the first process to create the marker can emit a hint.
+    if (fs.existsSync(notified)) return false;
+    fs.appendFileSync(signals, signal, { mode: 0o600 });
+    if (!shouldNudge(fs.readFileSync(signals, 'utf8'))) return false;
+    fs.writeFileSync(notified, '', { flag: 'wx', mode: 0o600 });
+    return true;
 }
 
-// ── Main ───────────────────────────────────────────────────────────────────
-
-async function readStdin() {
-    return new Promise((resolve) => {
-        let data = '';
-        const timeout = setTimeout(() => resolve(data || '{}'), 1500);
-        process.stdin.setEncoding('utf8');
-        process.stdin.on('data', chunk => data += chunk);
-        process.stdin.on('end', () => { clearTimeout(timeout); resolve(data); });
-        process.stdin.on('error', () => { clearTimeout(timeout); resolve('{}'); });
-        process.stdin.resume();
-    });
+function buildNudgeMessage(client) {
+    const skill = client === 'codex' ? '$instill' : '/instill';
+    return 'Repeated corrections or tool failures in this session. At a natural pause, suggest ' +
+        skill + ' once if a reusable lesson emerged. Ask before saving or activating any rule.';
 }
 
 async function main() {
-    try {
-        const raw = await readStdin();
-        const input = JSON.parse(raw);
+    const client = process.argv[2] ?? 'claude';
+    if (!['claude', 'codex'].includes(client)) return;
 
-        const sessionId = input.session_id || 'default';
-        const hookEvent = input.hook_event_name;
-        const state = loadState(sessionId);
+    let raw = '';
+    process.stdin.setEncoding('utf8');
+    for await (const chunk of process.stdin) {
+        if (raw.length + chunk.length > 2_000_000) return;
+        raw += chunk;
+    }
+    const input = JSON.parse(raw);
+    const { hook_event_name: event, session_id: id } = input;
+    if (typeof id !== 'string' || !id.trim()) return;
+    if (event === 'SessionEnd') {
+        await record(client, id, null);
+        return;
+    }
 
-        let stateChanged = false;
+    let signal;
+    if (event === 'UserPromptSubmit' && isCorrection(input.prompt)) signal = 'C';
+    else if (isToolFailure(input)) signal = 'F';
+    else return;
 
-        // ── UserPromptSubmit: detect corrections ──
-        if (hookEvent === 'UserPromptSubmit' && input.prompt) {
-            const result = isCorrection(input.prompt);
-            if (result.isCorrection) {
-                state.corrections++;
-                state.correctionExcerpts.push(result.excerpt);
-                // Keep only last 5
-                if (state.correctionExcerpts.length > 5) {
-                    state.correctionExcerpts = state.correctionExcerpts.slice(-5);
-                }
-                stateChanged = true;
-            }
-        }
-
-        // ── PostToolUse: detect failures ──
-        if (hookEvent === 'PostToolUse' && input.tool_name) {
-            const result = isToolFailure(input.tool_name, input.tool_input, input.tool_response);
-            if (result.isFailure) {
-                state.failures++;
-                state.failureExcerpts.push(result.excerpt);
-                if (state.failureExcerpts.length > 5) {
-                    state.failureExcerpts = state.failureExcerpts.slice(-5);
-                }
-                stateChanged = true;
-            }
-        }
-
-        // ── Check threshold and nudge ──
-        if (shouldNudge(state)) {
-            state.nudgeCount++;
-            stateChanged = true;
-            saveState(sessionId, state);
-
-            const output = {
-                systemMessage: buildNudgeMessage(state),
-            };
-            process.stdout.write(JSON.stringify(output));
-            process.exit(0);
-            return;
-        }
-
-        if (stateChanged) {
-            saveState(sessionId, state);
-        }
-
-        // No nudge needed — exit silently
-        process.exit(0);
-
-    } catch (error) {
-        // Never block the user's workflow
-        process.exit(0);
+    if (await record(client, id, signal)) {
+        process.stdout.write(JSON.stringify({
+            hookSpecificOutput: {
+                hookEventName: event,
+                additionalContext: buildNudgeMessage(client),
+            },
+        }));
     }
 }
 
-main();
+// Malformed input, unavailable storage or losing the marker race must never
+// block the host or leak event contents to stderr.
+const deadline = setTimeout(() => process.exit(0), 1500);
+main().catch(() => {
+    // Fail open even when the host supplies partial JSON or no writable temp directory.
+}).finally(() => clearTimeout(deadline));
