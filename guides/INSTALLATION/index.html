@@ -616,6 +616,56 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#optional-instill-trigger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional Instill trigger
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Optional Instill trigger">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#claude-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Code
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#codex" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codex
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#state-and-removal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State and removal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#manage-instincts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -951,6 +1001,56 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#optional-instill-trigger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional Instill trigger
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Optional Instill trigger">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#claude-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Code
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#codex" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codex
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#state-and-removal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State and removal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#manage-instincts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1151,7 +1251,8 @@ file, with both directories below
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>node<span class="w"> </span>&lt;new<span class="w"> </span>version&gt;/dist/cli/index.js<span class="w"> </span>import<span class="w"> </span>&lt;old<span class="w"> </span>version&gt;/instincts/learned.instincts.yaml
 </code></pre></div>
 <h2 id="the-instill-skill">The <code>/instill</code> Skill<a class="headerlink" href="#the-instill-skill" title="Permanent link">&para;</a></h2>
-<p><code>/instill</code> is a Claude Code skill that <strong>extracts learned rules (instincts) from your current session</strong>. When you notice Claude making the same mistakes, or you keep correcting the same patterns, <code>/instill</code> captures those as reusable instincts.</p>
+<p>Use <code>/instill</code> in Claude Code or <code>$instill</code> in Codex to extract reusable rules
+from your current session. Review proposed rules before saving them.</p>
 <h3 id="what-it-does">What it does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Analyzes your session</strong> for repeated corrections, explicit preferences, workflow patterns</li>
@@ -1183,37 +1284,92 @@ file, with both directories below
 <p>A candidate stored through <code>store_instinct</code> starts inactive; <code>approve_instinct</code> or <code>mcp-cp approve</code> activates it. At injection time the server checks <code>active</code> and the confidence against <code>min_confidence</code>. <code>approved_by</code> records who approved an entry and is not checked. <code>active</code> defaults to <code>true</code>, so an entry added to the YAML by hand without <code>active: false</code> is live immediately.</p>
 </div>
 <h3 id="install-globally">Install globally<a class="headerlink" href="#install-globally" title="Permanent link">&para;</a></h3>
-<p>The skill must be installed as a <strong>global Claude Code skill</strong> to work across all projects:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.claude/skills/instill
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>ln<span class="w"> </span>-s<span class="w"> </span>/path/to/MCP-Context-Provider/.claude/skills/instill.md<span class="w"> </span>~/.claude/skills/instill/SKILL.md
+<p>From the checkout root, run the pair for your client. If a skill is already
+installed, check its target before replacing it. The symlink follows updates
+to this checkout.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Claude Code</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.claude/skills/instill
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>ln<span class="w"> </span>-s<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.claude/skills/instill.md"</span><span class="w"> </span>~/.claude/skills/instill/SKILL.md
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1"># Codex</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.agents/skills/instill
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>ln<span class="w"> </span>-s<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/.agents/skills/instill/SKILL.md"</span><span class="w"> </span>~/.agents/skills/instill/SKILL.md
 </code></pre></div>
-<p>The symlink keeps the skill current with <code>git pull</code>.</p>
-<div class="admonition note">
-<p class="admonition-title">Skill directory structure</p>
-<p>Global skills require the path <code>~/.claude/skills/&lt;name&gt;/SKILL.md</code> — a flat file like <code>~/.claude/skills/instill.md</code> will <strong>not</strong> be recognized.</p>
-</div>
-<p>After installation, <code>/instill</code> is available in every Claude Code session. Type <code>/instill</code> to extract instincts, or <code>/instill git</code> to focus on a specific domain.</p>
+<p>In a new session, use <code>/instill git</code> in Claude Code or <code>$instill git</code> in
+Codex to review a particular topic. If the skill is missing, check for a
+disabled skill in the client's settings.</p>
+<h3 id="optional-instill-trigger">Optional Instill trigger<a class="headerlink" href="#optional-instill-trigger" title="Permanent link">&para;</a></h3>
+<p>The standalone hook recognizes English and German corrections and tool failures.
+Two corrections, six failures, or one correction and three failures reach the
+threshold. The hook adds a suggestion to the conversation context once per
+session. The client may offer a review at a natural pause. The hook never
+writes to the rule store.</p>
+<p>The examples below use Node.js 20+ and a POSIX shell. Merge each entry into
+the corresponding event array, keeping your other hooks. Replace any older
+Instill registration to avoid counting an event twice. If you copy the file,
+refresh the copy after an upgrade.</p>
+<h4 id="claude-code">Claude Code<a class="headerlink" href="#claude-code" title="Permanent link">&para;</a></h4>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.claude/hooks
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>cp<span class="w"> </span>hooks/instill-trigger.js<span class="w"> </span>~/.claude/hooks/
+</code></pre></div>
+<p>In <code>~/.claude/settings.json</code>, use <a href="https://code.claude.com/docs/en/hooks#posttoolusefailure">PostToolUseFailure</a>
+for failed calls. Existing commands without a client argument default to Claude.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">    </span><span class="nt">"UserPromptSubmit"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"command"</span><span class="p">,</span><span class="w"> </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node \"$HOME/.claude/hooks/instill-trigger.js\" claude"</span><span class="p">,</span><span class="w"> </span><span class="nt">"timeout"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}],</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">    </span><span class="nt">"PostToolUseFailure"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">      </span><span class="nt">"matcher"</span><span class="p">:</span><span class="w"> </span><span class="s2">"^(Bash|Edit|Write)$"</span><span class="p">,</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">      </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"command"</span><span class="p">,</span><span class="w"> </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node \"$HOME/.claude/hooks/instill-trigger.js\" claude"</span><span class="p">,</span><span class="w"> </span><span class="nt">"timeout"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">}]</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">    </span><span class="p">}],</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">    </span><span class="nt">"SessionEnd"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"command"</span><span class="p">,</span><span class="w"> </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node \"$HOME/.claude/hooks/instill-trigger.js\" claude"</span><span class="p">,</span><span class="w"> </span><span class="nt">"timeout"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}]</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="p">}</span>
+</code></pre></div>
+<h4 id="codex">Codex<a class="headerlink" href="#codex" title="Permanent link">&para;</a></h4>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.codex/hooks
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>cp<span class="w"> </span>hooks/instill-trigger.js<span class="w"> </span>~/.codex/hooks/
+</code></pre></div>
+<p>In <code>~/.codex/hooks.json</code>, use <a href="https://developers.openai.com/codex/hooks/">PostToolUse</a>
+for shell results and patches. Review the three commands in <code>/hooks</code> before
+trusting them. Codex skips untrusted hooks.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">{</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">    </span><span class="nt">"UserPromptSubmit"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"command"</span><span class="p">,</span><span class="w"> </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node \"$HOME/.codex/hooks/instill-trigger.js\" codex"</span><span class="p">,</span><span class="w"> </span><span class="nt">"timeout"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}],</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">    </span><span class="nt">"PostToolUse"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">      </span><span class="nt">"matcher"</span><span class="p">:</span><span class="w"> </span><span class="s2">"^(Bash|apply_patch)$"</span><span class="p">,</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">      </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"command"</span><span class="p">,</span><span class="w"> </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node \"$HOME/.codex/hooks/instill-trigger.js\" codex"</span><span class="p">,</span><span class="w"> </span><span class="nt">"timeout"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">}]</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">    </span><span class="p">}],</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">    </span><span class="nt">"SessionEnd"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"command"</span><span class="p">,</span><span class="w"> </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node \"$HOME/.codex/hooks/instill-trigger.js\" codex"</span><span class="p">,</span><span class="w"> </span><span class="nt">"timeout"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}]</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="p">}</span>
+</code></pre></div>
+<h4 id="state-and-removal">State and removal<a class="headerlink" href="#state-and-removal" title="Permanent link">&para;</a></h4>
+<p>Only signal codes and a notification marker go into a private temporary
+directory keyed by a hash of the client and session ID. No prompt excerpts,
+commands or tool output are saved. <code>SessionEnd</code> removes the state. An abrupt
+exit may leave that temporary directory behind. To disable the trigger,
+remove its three hook entries. The skill remains available manually.</p>
 <h3 id="manage-instincts">Manage instincts<a class="headerlink" href="#manage-instincts" title="Permanent link">&para;</a></h3>
 <p>Use the <code>mcp-cp</code> CLI to manage saved instincts:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>mcp-cp<span class="w"> </span>list<span class="w">                          </span><span class="c1"># List all instincts with confidence</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>mcp-cp<span class="w"> </span>show<span class="w"> </span>&lt;id&gt;<span class="w">                     </span><span class="c1"># Detail view</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>mcp-cp<span class="w"> </span>approve<span class="w"> </span>&lt;id&gt;<span class="w">                  </span><span class="c1"># Human approval (required for activation)</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>mcp-cp<span class="w"> </span>reject<span class="w"> </span>&lt;id&gt;<span class="w">                   </span><span class="c1"># Deactivate an instinct</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>mcp-cp<span class="w"> </span>tune<span class="w"> </span>&lt;id&gt;<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.8<span class="w">    </span><span class="c1"># Adjust confidence score</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>mcp-cp<span class="w"> </span>outcome<span class="w"> </span>&lt;id&gt;<span class="w"> </span>+<span class="w"> </span><span class="s2">"worked well"</span><span class="w">  </span><span class="c1"># Record positive outcome</span>
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>mcp-cp<span class="w"> </span>remove<span class="w"> </span>&lt;id&gt;<span class="w">                   </span><span class="c1"># Delete an instinct</span>
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>mcp-cp<span class="w"> </span>path<span class="w">                          </span><span class="c1"># Print the resolved store directory</span>
-<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>mcp-cp<span class="w"> </span>import<span class="w"> </span>&lt;file&gt;<span class="w"> </span><span class="o">[</span>--dry-run<span class="o">]</span><span class="w">     </span><span class="c1"># Merge another instinct file into the store</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>mcp-cp<span class="w"> </span>list<span class="w">                          </span><span class="c1"># List all instincts with confidence</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>mcp-cp<span class="w"> </span>show<span class="w"> </span>&lt;id&gt;<span class="w">                     </span><span class="c1"># Detail view</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>mcp-cp<span class="w"> </span>approve<span class="w"> </span>&lt;id&gt;<span class="w">                  </span><span class="c1"># Human approval (required for activation)</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>mcp-cp<span class="w"> </span>reject<span class="w"> </span>&lt;id&gt;<span class="w">                   </span><span class="c1"># Deactivate an instinct</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>mcp-cp<span class="w"> </span>tune<span class="w"> </span>&lt;id&gt;<span class="w"> </span>--confidence<span class="w"> </span><span class="m">0</span>.8<span class="w">    </span><span class="c1"># Adjust confidence score</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>mcp-cp<span class="w"> </span>outcome<span class="w"> </span>&lt;id&gt;<span class="w"> </span>+<span class="w"> </span><span class="s2">"worked well"</span><span class="w">  </span><span class="c1"># Record positive outcome</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>mcp-cp<span class="w"> </span>remove<span class="w"> </span>&lt;id&gt;<span class="w">                   </span><span class="c1"># Delete an instinct</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>mcp-cp<span class="w"> </span>path<span class="w">                          </span><span class="c1"># Print the resolved store directory</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>mcp-cp<span class="w"> </span>import<span class="w"> </span>&lt;file&gt;<span class="w"> </span><span class="o">[</span>--dry-run<span class="o">]</span><span class="w">     </span><span class="c1"># Merge another instinct file into the store</span>
 </code></pre></div>
 <h2 id="optional-http-transport">Optional: HTTP Transport<a class="headerlink" href="#optional-http-transport" title="Permanent link">&para;</a></h2>
 <p>For remote deployment or multi-client scenarios, use the <code>--http</code> flag:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node"</span><span class="p">,</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"dist/server/index.js"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--http"</span><span class="p">],</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">    </span><span class="nt">"MCP_SERVER_PORT"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3100"</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="p">{</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node"</span><span class="p">,</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"dist/server/index.js"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--http"</span><span class="p">],</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">  </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">    </span><span class="nt">"MCP_SERVER_PORT"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3100"</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="p">}</span>
 </code></pre></div>
 <p>The HTTP server exposes:</p>
 <ul>
@@ -1228,12 +1384,12 @@ status and version only. The server speaks plain HTTP, so put a TLS proxy in
 front of it across an untrusted network.</p>
 <h2 id="optional-memory-bridge">Optional: Memory Bridge<a class="headerlink" href="#optional-memory-bridge" title="Permanent link">&para;</a></h2>
 <p>Connect to <a href="https://github.com/doobidoo/mcp-memory-service">mcp-memory-service</a> to keep instincts and contexts across machines:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">    </span><span class="nt">"MEMORY_BRIDGE_URL"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://127.0.0.1:8000/api"</span><span class="p">,</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">    </span><span class="nt">"MEMORY_BRIDGE_API_KEY"</span><span class="p">:</span><span class="w"> </span><span class="s2">"your-api-key"</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="p">{</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">  </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">    </span><span class="nt">"MEMORY_BRIDGE_URL"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://127.0.0.1:8000/api"</span><span class="p">,</span>
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">    </span><span class="nt">"MEMORY_BRIDGE_API_KEY"</span><span class="p">:</span><span class="w"> </span><span class="s2">"your-api-key"</span>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="p">}</span>
 </code></pre></div>
 <p>With the bridge configured:</p>
 <ul>
