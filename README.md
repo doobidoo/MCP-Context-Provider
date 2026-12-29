@@ -3,7 +3,7 @@
 > **Status:** beta — feature-complete, API stabilizing. See [CHANGELOG.md](CHANGELOG.md) for the latest release.
 
   https://github.com/user-attachments/assets/d9c6c325-00f1-44d9-a805-b1d6588c0acf
-  
+
   *Persistent context and learned instincts for Claude Desktop and Claude Code — surviving across sessions.*
 
 A TypeScript MCP server that gives Claude persistent **Contexts** (static tool rules) and **Instincts** (learned, confidence-scored rules distilled from sessions). No more re-establishing context in every new chat.
@@ -108,42 +108,28 @@ version once and merge the old file, with both directories below
 node <new version>/dist/cli/index.js import <old version>/instincts/learned.instincts.yaml
 ```
 
-### `/instill` Skill (Claude Code)
+### Instill in Claude Code and Codex
 
-Install the skill globally (stays current with `git pull`):
+Use `/instill` in Claude Code or `$instill` in Codex to review lessons from
+the current session. To install a skill globally, run the matching pair of
+commands from the checkout root.
 
 ```bash
+# Claude Code
 mkdir -p ~/.claude/skills/instill
-ln -s /path/to/mcp-context-provider/.claude/skills/instill.md ~/.claude/skills/instill/SKILL.md
-```
+ln -s "$PWD/.claude/skills/instill.md" ~/.claude/skills/instill/SKILL.md
 
-Then use `/instill` at the end of productive sessions to distill learned patterns into instinct candidates.
+# Codex
+mkdir -p ~/.agents/skills/instill
+ln -s "$PWD/.agents/skills/instill/SKILL.md" ~/.agents/skills/instill/SKILL.md
+```
 
 ### Auto-Trigger Hook (Optional)
 
-The instill-trigger hook automatically detects mistakes during a session and nudges Claude to suggest `/instill` when a threshold is reached. It monitors:
-
-- **User corrections** (UserPromptSubmit) — "no not that", "that's wrong", "still broken", etc.
-- **Tool failures** (PostToolUse) — non-zero exit codes, tracebacks, permission errors
-
-Install the hook:
-
-```bash
-mkdir -p ~/.claude/hooks/core
-cp hooks/instill-trigger.js ~/.claude/hooks/core/instill-trigger.js
-```
-
-Register in `~/.claude/settings.json` under both `UserPromptSubmit` and `PostToolUse`:
-
-```json
-{
-  "type": "command",
-  "command": "node --no-warnings \"$HOME/.claude/hooks/core/instill-trigger.js\"",
-  "timeout": 3
-}
-```
-
-**Scoring:** Corrections weighted 1.5x, tool failures 0.5x. Combined threshold: 3.0. Max 1 nudge per session. All tunable via `CONFIG` object in the hook file.
+The [optional hook](docs/guides/INSTALLATION.md#optional-instill-trigger)
+can suggest a review after repeated corrections in English or German, tool
+failures, or a mix of both. It sends at most one hint per client session.
+You decide which rules to save and activate.
 
 ## MCP Tools
 

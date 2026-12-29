@@ -133,7 +133,8 @@ node <new version>/dist/cli/index.js import <old version>/instincts/learned.inst
 
 ## The `/instill` Skill
 
-`/instill` is a Claude Code skill that **extracts learned rules (instincts) from your current session**. When you notice Claude making the same mistakes, or you keep correcting the same patterns, `/instill` captures those as reusable instincts.
+Use `/instill` in Claude Code or `$instill` in Codex to extract reusable rules
+from your current session. Review proposed rules before saving them.
 
 ### What it does
 
@@ -167,19 +168,91 @@ node <new version>/dist/cli/index.js import <old version>/instincts/learned.inst
 
 ### Install globally
 
-The skill must be installed as a **global Claude Code skill** to work across all projects:
+From the checkout root, run the pair for your client. If a skill is already
+installed, check its target before replacing it. The symlink follows updates
+to this checkout.
 
 ```bash
+# Claude Code
 mkdir -p ~/.claude/skills/instill
-ln -s /path/to/MCP-Context-Provider/.claude/skills/instill.md ~/.claude/skills/instill/SKILL.md
+ln -s "$PWD/.claude/skills/instill.md" ~/.claude/skills/instill/SKILL.md
+
+# Codex
+mkdir -p ~/.agents/skills/instill
+ln -s "$PWD/.agents/skills/instill/SKILL.md" ~/.agents/skills/instill/SKILL.md
 ```
 
-The symlink keeps the skill current with `git pull`.
+In a new session, use `/instill git` in Claude Code or `$instill git` in
+Codex to review a particular topic. If the skill is missing, check for a
+disabled skill in the client's settings.
 
-!!! note "Skill directory structure"
-    Global skills require the path `~/.claude/skills/<name>/SKILL.md` — a flat file like `~/.claude/skills/instill.md` will **not** be recognized.
+### Optional Instill trigger
 
-After installation, `/instill` is available in every Claude Code session. Type `/instill` to extract instincts, or `/instill git` to focus on a specific domain.
+The standalone hook recognizes English and German corrections and tool failures.
+Two corrections, six failures, or one correction and three failures reach the
+threshold. The hook adds a suggestion to the conversation context once per
+session. The client may offer a review at a natural pause. The hook never
+writes to the rule store.
+
+The examples below use Node.js 20+ and a POSIX shell. Merge each entry into
+the corresponding event array, keeping your other hooks. Replace any older
+Instill registration to avoid counting an event twice. If you copy the file,
+refresh the copy after an upgrade.
+
+#### Claude Code
+
+```bash
+mkdir -p ~/.claude/hooks
+cp hooks/instill-trigger.js ~/.claude/hooks/
+```
+
+In `~/.claude/settings.json`, use [PostToolUseFailure](https://code.claude.com/docs/en/hooks#posttoolusefailure)
+for failed calls. Existing commands without a client argument default to Claude.
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/instill-trigger.js\" claude", "timeout": 3 }] }],
+    "PostToolUseFailure": [{
+      "matcher": "^(Bash|Edit|Write)$",
+      "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/instill-trigger.js\" claude", "timeout": 3 }]
+    }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "node \"$HOME/.claude/hooks/instill-trigger.js\" claude", "timeout": 3 }] }]
+  }
+}
+```
+
+#### Codex
+
+```bash
+mkdir -p ~/.codex/hooks
+cp hooks/instill-trigger.js ~/.codex/hooks/
+```
+
+In `~/.codex/hooks.json`, use [PostToolUse](https://developers.openai.com/codex/hooks/)
+for shell results and patches. Review the three commands in `/hooks` before
+trusting them. Codex skips untrusted hooks.
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "node \"$HOME/.codex/hooks/instill-trigger.js\" codex", "timeout": 3 }] }],
+    "PostToolUse": [{
+      "matcher": "^(Bash|apply_patch)$",
+      "hooks": [{ "type": "command", "command": "node \"$HOME/.codex/hooks/instill-trigger.js\" codex", "timeout": 3 }]
+    }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "node \"$HOME/.codex/hooks/instill-trigger.js\" codex", "timeout": 3 }] }]
+  }
+}
+```
+
+#### State and removal
+
+Only signal codes and a notification marker go into a private temporary
+directory keyed by a hash of the client and session ID. No prompt excerpts,
+commands or tool output are saved. `SessionEnd` removes the state. An abrupt
+exit may leave that temporary directory behind. To disable the trigger,
+remove its three hook entries. The skill remains available manually.
 
 ### Manage instincts
 

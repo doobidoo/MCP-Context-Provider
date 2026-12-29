@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The optional Instill hook runs from the ESM checkout and as a standalone
+  copy. It recognizes English and German corrections, checks tool status
+  instead of counting words like "error" in successful output, and keeps
+  prompt and command text out of session state. Codex users can now review
+  suggestions with `$instill`.
+
 ## [2.0.0-beta.6] - 2026-12-25
 
 ### Added
