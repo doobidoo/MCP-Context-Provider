@@ -11,8 +11,11 @@ cd "$(dirname "$0")/.."
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 
-# Tracked files only: contexts/ of a working copy can hold private ones.
-git ls-files -z contexts LICENSE README.md package.json package-lock.json \
+# Only ship the named client files. Even tracked settings and other hooks
+# are outside the bundle, and a missing skill must fail the release build.
+git ls-files --error-unmatch -z -- contexts LICENSE README.md package.json package-lock.json \
+  docs/guides/INSTALLATION.md hooks/instill-trigger.js \
+  .claude/skills/instill.md .agents/skills/instill/SKILL.md \
   | tar --null -T - -cf - | tar -xf - -C "$stage"
 node -e '
   const fs = require("fs");
@@ -23,7 +26,7 @@ node -e '
 
 node node_modules/typescript/bin/tsc --outDir "$stage/dist" \
   --declaration false --declarationMap false --sourceMap false
-(cd "$stage" && npm ci --omit=dev --ignore-scripts --prefer-offline --no-audit --no-fund >&2)
+(cd "$stage" && npm ci --engine-strict --omit=dev --ignore-scripts --prefer-offline --no-audit --no-fund >&2)
 
 rm -f "$out"
 (cd "$stage" && zip -qrX "$out" .)

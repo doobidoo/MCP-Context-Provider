@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The MCPB includes the optional Claude Code and Codex Instill skills, the
+  trigger and installation instructions. Users can extract them without a
+  checkout and choose which client to configure.
+
+### Changed
+
+- The server and MCPB now require Node.js 22.12.0 or later, matching the
+  locked `@hono/node-server` dependency. Upgrade Node before installing on
+  systems still using Node 20.
+
 ### Fixed
 
 - The optional Instill hook runs from the ESM checkout and as a standalone

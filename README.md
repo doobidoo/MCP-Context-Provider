@@ -26,6 +26,9 @@ Four subsystems:
 
 ## Quick Start
 
+The server requires Node.js 22.12.0 or later. For a source install, use npm
+with that runtime.
+
 ```bash
 git clone https://github.com/doobidoo/MCP-Context-Provider.git
 cd MCP-Context-Provider
@@ -111,8 +114,12 @@ node <new version>/dist/cli/index.js import <old version>/instincts/learned.inst
 ### Instill in Claude Code and Codex
 
 Use `/instill` in Claude Code or `$instill` in Codex to review lessons from
-the current session. To install a skill globally, run the matching pair of
-commands from the checkout root.
+the current session. The MCPB includes both skills and the optional hook.
+Opening it in Claude Desktop leaves Claude Code and Codex settings alone.
+
+Without a checkout, [extract the Instill files](docs/guides/INSTALLATION.md#install-globally)
+from the downloaded bundle. Run the matching pair of commands from the
+extracted directory or checkout root.
 
 ```bash
 # Claude Code
