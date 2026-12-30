@@ -28,6 +28,35 @@ afterAll(async () => {
 const json = async (path: string) => JSON.parse(await readFile(path, 'utf-8'));
 
 describe('MCPB bundle', () => {
+  it('ships only the optional Instill files from the client and hook directories', async () => {
+    for (const path of [
+      'hooks/instill-trigger.js',
+      '.claude/skills/instill.md',
+      '.agents/skills/instill/SKILL.md',
+      'docs/guides/INSTALLATION.md',
+    ]) {
+      const source = await readFile(join(packageRoot, path), 'utf-8');
+      expect(await readFile(join(root, path), 'utf-8')).toBe(source);
+    }
+    // A checkout can also contain settings, unrelated skills and private hooks.
+    expect(await readdir(join(root, 'hooks'))).toEqual(['instill-trigger.js']);
+    expect((await readdir(join(root, '.claude'), { recursive: true })).sort()).toEqual([
+      'skills', join('skills', 'instill.md'),
+    ]);
+    expect((await readdir(join(root, '.agents'), { recursive: true })).sort()).toEqual([
+      'skills', join('skills', 'instill'), join('skills', 'instill', 'SKILL.md'),
+    ]);
+  });
+
+  it('declares the same Node minimum for the package, lockfile and MCPB runtime', async () => {
+    const { engines } = await json(join(root, 'package.json'));
+    const { packages } = await json(join(root, 'package-lock.json'));
+    const { compatibility } = await json(join(root, 'manifest.json'));
+    expect(engines.node).toBe('>=22.12.0');
+    expect(packages[''].engines.node).toBe(engines.node);
+    expect(compatibility.runtimes.node).toBe(engines.node);
+  });
+
   it('starts from its manifest and keeps the store outside the bundle', async () => {
     const manifest = (await readFile(join(root, 'manifest.json'), 'utf-8'))
       .replaceAll('${__dirname}', root)

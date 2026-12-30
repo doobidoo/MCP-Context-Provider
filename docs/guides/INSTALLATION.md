@@ -2,12 +2,14 @@
 
 Claude Desktop only: download `mcp-context-provider.mcpb` from the
 [latest release](https://github.com/doobidoo/MCP-Context-Provider/releases/latest)
-and open it. The rest of this page is for running the server from source.
+and open it. For Claude Code or Codex you can also
+[install Instill from the bundle](#install-globally) without building the server.
 
 ## Requirements
 
-- Node.js >= 20
-- npm
+- Node.js 22.12.0 or later for the server, including the MCPB runtime.
+  The SDK's locked dependency `@hono/node-server` requires this minimum.
+- npm for source installs.
 
 ## Install & Build
 
@@ -168,9 +170,26 @@ from your current session. Review proposed rules before saving them.
 
 ### Install globally
 
-From the checkout root, run the pair for your client. If a skill is already
-installed, check its target before replacing it. The symlink follows updates
-to this checkout.
+Start in the checkout root or extract the optional files from the downloaded
+MCPB (a ZIP archive). Opening the bundle in Claude Desktop does not register
+skills or hooks in other clients. To extract the files, run these commands
+in a POSIX shell from the download directory.
+
+```bash
+dest="$HOME/.local/share/mcp-context-provider/instill"
+mkdir -p "$dest"
+unzip mcp-context-provider.mcpb \
+  .claude/skills/instill.md .agents/skills/instill/SKILL.md \
+  hooks/instill-trigger.js docs/guides/INSTALLATION.md -d "$dest"
+cd "$dest"
+```
+
+Keep this directory for the skill links. Repeat the extraction to update
+them, reviewing any replacement prompts. Bundles through 2.0.0-beta.6
+lack these files. For those versions use a current checkout.
+
+Run the pair for your client. If a skill is already installed, check its
+target before replacing it.
 
 ```bash
 # Claude Code
@@ -194,10 +213,14 @@ threshold. The hook adds a suggestion to the conversation context once per
 session. The client may offer a review at a natural pause. The hook never
 writes to the rule store.
 
-The examples below use Node.js 20+ and a POSIX shell. Merge each entry into
-the corresponding event array, keeping your other hooks. Replace any older
-Instill registration to avoid counting an event twice. If you copy the file,
-refresh the copy after an upgrade.
+The standalone hook uses only Node.js built-ins and also runs on Node.js
+20.20.2. The server still requires 22.12.0 or later. Run the copy command
+from the same directory as the skill installation and make sure `node` is
+on the client's PATH.
+
+Merge each entry into the corresponding event array, keeping your other
+hooks. Replace any older Instill registration to avoid counting an event
+twice. Refresh the copied file after an upgrade.
 
 #### Claude Code
 

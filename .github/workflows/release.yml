@@ -15,9 +15,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --engine-strict
       - run: npm run lint
       - run: npm run build
       - run: npm test
@@ -43,7 +43,7 @@ jobs:
           fi
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - name: Build the MCPB bundle
         env:
@@ -51,7 +51,7 @@ jobs:
         run: |
           # The bundle takes its version from package.json, the registry from the tag.
           test "v$(node -p 'require("./package.json").version')" = "$TAG_NAME"
-          npm ci
+          npm ci --engine-strict
           scripts/build-mcpb.sh mcp-context-provider.mcpb
       - name: Create GitHub Release
         env:
@@ -122,7 +122,7 @@ jobs:
   #     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
   #     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
   #       with:
-  #         node-version: 20
+  #         node-version: 24
   #         cache: npm
   #         registry-url: https://registry.npmjs.org
   #     - run: npm ci
