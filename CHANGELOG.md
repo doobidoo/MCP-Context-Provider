@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0-beta.7] - 2026-12-30
+
 ### Added
 
 - The MCPB includes the optional Claude Code and Codex Instill skills, the
